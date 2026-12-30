@@ -1,8 +1,14 @@
 # Mafumafu Songbook
 
-An unofficial, offline catalogue of **281 tracks** by or featuring まふまふ (Mafumafu), including songs written for other artists. **120 tracks** include Japanese lyrics. The other **161** have catalogue entries only.
+**English**　·　[日本語](README.ja.md)　·　[简体中文](README.zh-CN.md)
 
-[Browse the lyrics](data/lyrics) · [View the source list](data/public.csv) · [Explore the catalogue](data/catalog.json) · [Terms of use](TERMS.txt)
+[![v0.1.0](assets/version.svg)](src/VERSION) [![Custom terms](assets/license.svg)](TERMS.txt)
+
+Personal modifications allowed · No redistribution · No commercial use
+
+An unofficial, offline catalogue of **281 tracks** by or featuring まふまふ (Mafumafu), including songs written for other artists. Of the **120 tracks** with Japanese lyrics, 82 use original texts shared by まふまふ on Dropbox (74) and piapro (8). The other 38 use transcriptions checked against YouTube video descriptions. The remaining **161 tracks** have catalogue entries only.
+
+[Browse the lyrics](data/lyrics) · [Lyric sources](data/lyric-sources.csv) · [Explore the catalogue](data/catalog.json) · [Terms of use](TERMS.txt)
 
 **Lyrics by まふまふ (Mafumafu) and the co-writers credited on each track.**
 
@@ -14,7 +20,7 @@ An unofficial, offline catalogue of **281 tracks** by or featuring まふまふ 
 
 Search for `花火`, expand the results under `夢花火` and select a line to jump to it in the reader.
 
-## Features in [v0.1.0](src/VERSION)
+## Features
 
 - **Browse the catalogue.** Search by title, artist or writing credit. Filter by year, project or album, and open links to YouTube, Niconico and bilibili where available.
 - **Find a song from a few words.** With **Split words** on, enter terms separated by spaces. All terms must appear in the same song, even if they occur on different lines. Turn it off to search for a single phrase.
@@ -43,21 +49,22 @@ Search for `花火`, expand the results under `夢花火` and select a line to j
 | Original lyrics | 82 | Dropbox (74), piapro (8) |
 | Transcriptions checked against video descriptions | 38 | YouTube |
 
-The [source list](data/public.csv) records the catalogue ID, title, source and SHA-256 checksum of each text. It links directly to the piapro posts and YouTube videos.
+The [source list](data/public.csv) maps each TXT number (`lyric_no`) to its song number in the reader (`track_no`) and catalogue ID (`id`). Each entry includes the title, source and SHA-256 checksum, with direct links to piapro posts and YouTube videos where available.
 
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
+| [data/lyric-sources.csv](data/lyric-sources.csv) | Songs 001–120 and their source links. Dropbox entries show the platform name only. |
 | [data/catalog.json](data/catalog.json) | Track metadata and available lyric texts |
-| [data/lyrics/](data/lyrics) | Individual TXT files with their original track numbers and song titles |
+| [data/lyrics/](data/lyrics) | 120 TXT files numbered 001–120 in catalogue order, skipping tracks without lyrics |
 | [data/search-index.json](data/search-index.json) | Search index for the catalogue and included lyrics |
 | [src/web/](src/web) | Reader, search interface and editor |
 | [src/launcher/](src/launcher) | Local server and launchers for macOS and Windows |
 | [src/repair/](src/repair) | Windows index repair utility |
 | [scripts/](scripts) | Data validation and local build scripts |
 
-In the catalogue, `id` is the original track number and `no` is the display number. A track with `files: []` has no lyrics in this collection. The record still includes its available credits, release information, tags and video links.
+In the catalogue, `id` is the original track ID and `no` is the song number shown in the reader (001–281). A track with `files: []` has no lyrics in this collection. The record still includes its available credits, release information, tags and video links.
 
 ## Check the data
 
@@ -91,29 +98,9 @@ Open `Songbook.app` or `Songbook.exe` inside the corresponding folder under `dis
 
 Local edits, backups and exports belong to your personal copy. Keep them out of version control.
 
-## 日本語
-
-まふまふが歌唱や制作に参加した **281 曲**を収録した非公式のオフライン歌詞集です。うち **120 曲**には歌詞があり、残り **161 曲**は楽曲情報のみです。
-
-曲名や歌手名、制作クレジットから検索でき、年やアルバムで絞り込めます。複数の語をスペースで区切ると、すべての語を含む曲を探せます。かな・ローマ字・一部の中国語にも対応しています。検索結果の一行を選ぶと、歌詞の該当箇所に移動します。
-
-表示言語や文字サイズ、配色を切り替えられます。TXT・LRC ファイルの読み込みや、手元の歌詞と楽曲情報の編集もできます。歌詞は TXT、楽曲データは JSON、歌詞集全体は ZIP で保存できます。
-
-[収録曲と出典](data/public.csv) · [歌詞ファイル](data/lyrics) · [利用条件](TERMS.txt)
-
-## 中文
-
-这是一份非官方离线歌词集，收录まふまふ参与演唱或创作的 **281 首**作品。其中 **120 首**附有日文歌词，另 **161 首**仅收录曲目信息。
-
-可按歌名、歌手和创作署名检索，也可按年份、企划和专辑筛选。开启分词检索后，用空格隔开多个词，就能找出同时含有这些词的歌曲。读音检索和多语检索支持混用日文原文、假名、罗马字和部分中文词。点击搜索结果中的歌词即可跳到原句。
-
-界面支持日、中、英三语切换，可调整字号、切换昼夜模式和显示行号。支持导入 TXT 或 LRC 文件、编辑本地歌词和曲目信息，保存修改时自动备份并更新索引。可导出单曲歌词 TXT、曲库 JSON 或完整歌词集 ZIP。
-
-[收录清单](data/public.csv) · [歌词文件](data/lyrics) · [使用条款](TERMS.txt)
-
 ## Terms and licences
 
-The [terms of use](TERMS.txt) allow personal, noncommercial changes to the songbook and prohibit redistribution and commercial use. Lyrics belong to their respective rights holders. Please follow the terms listed by the authors at the original sources.
+The [terms of use](TERMS.txt) cover the parts of the songbook owned by its creator. You may modify them for personal, noncommercial use. Redistribution and commercial use of the original or modified songbook are prohibited, in whole or in part. The lyrics remain the property of their respective rights holders. These terms grant no additional rights to third-party works.
 
 The Windows reading dictionary uses selected entries from [SudachiDict-core](https://github.com/WorksApplications/SudachiDict) 20260723 by Works Applications, filtered and converted to hiragana. See the [Apache 2.0 license](src/LICENSE-2.0.txt) for the dictionary and the [Go license](src/launcher/Go-LICENSE.txt) for Go.
 

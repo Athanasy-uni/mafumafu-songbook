@@ -75,7 +75,7 @@ function labelSearch(){
   msg('组合示例「花火 きみ yume 夏天」。','組み合わせの例「花火 きみ yume 夏天」。','Try “花火 きみ yume 夏天” together.')
  ].map(t=>el('p','',t)),...shortcutHints());
 }
-const help=el('div','shortcuts');$('#about .buttons').before(help);
+const help=el('div','shortcuts');$('#about .aboutHelp').append(help);
 const infoLabel=el('span','infoLabel');$('#info').append(infoLabel);
 for(const [trigger,id] of [['add','importer'],['save','exporter'],['info','about']]){
  const opener=$('#'+trigger);

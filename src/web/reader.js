@@ -58,21 +58,31 @@ function creditText(content){
  const node=el('bdi');node.lang='ja';node.append(content);return node
 }
 const fileLabel=s=>s.replace(/^(本文|別稿)(?=\s|$)/,tr);
-const stamp=$('#about time'),terms=$('#terms-copy'),sourceTerms=terms.textContent;
+const stamp=$('#about time'),terms=$('#terms-copy'),legal=__LEGAL_TEXT__;
 // Keep every localized line of the agreement intact, even when a title wraps.
-function renderTerms(copy){
+function renderTerms(copy,mit=false){
  const lines=copy.split('\n'),parts=document.createDocumentFragment();
  for(const [i,line] of lines.entries()){
   if(i)parts.append('\n');
   if(!line)continue;
-  const element=el(!i?'h2':lines[i-1]?'p':'h3','',line);
+  const element=el(!i?'h2':mit||lines[i-1]?'p':'h3','',line);
+  const source=line.match(/^(.+?)  (https:\/\/\S+)$/);
+  if(source){
+   const link=el('a','',source[1]);
+   link.href=source[2];link.target='_blank';link.rel='noopener noreferrer';
+   link.title=msg('在新标签页打开まふまふ的官方页面','まふまふの公式ページを新しいタブで開きます','Open Mafumafu’s official page in a new tab');
+   element.replaceChildren(link)
+  }
   if(!i){element.id='termsHeading';element.tabIndex=-1}
   parts.append(element)
  }
  terms.replaceChildren(parts);
  $('#terms').setAttribute('aria-labelledby','termsHeading')
 }
-function openTerms(){
+function openTerms(event){
+ const mit=event.currentTarget.hasAttribute('data-mit');
+ terms.lang=mit?'en':document.documentElement.lang;
+ renderTerms(mit?legal.mit.replace(/([^\n])\n(?=[^\n])/g,'$1 '):legal[lang],mit);
  const d=$('#terms');d.showModal();
  $('#termsHeading').focus({preventScroll:true});
  d.scrollTop=0
@@ -99,7 +109,8 @@ function localize(){
  $('#language-mark').textContent=({ja:'日',zh:'中',en:'EN'})[lang]+'⌄';
  staticLabels.forEach(fn=>fn());
  labelTone();
- renderTerms(lang==='ja'?sourceTerms:tr('terms'));
+ renderTerms(legal[lang]);
+ $('#officialSources').replaceChildren(...Array.from(terms.querySelectorAll('a'),a=>a.cloneNode(true)));
  const [y,m,d]=stamp.dateTime.split('-').map(Number);
  stamp.textContent='v'+release.version+'　·　'+(lang==='en'?'Last updated '+new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):
    (lang==='ja'?'最終更新':'最后更新')+'　'+y+'年'+m+'月'+d+'日');
@@ -654,8 +665,10 @@ async function output(bundle){
  }
  finally{$('#zip').disabled=$('#dbSave').disabled=false}
 }
-document.querySelectorAll('[data-terms]').forEach(b=>b.onclick=openTerms);
-function openInfo(){$('#about').showModal()}
+document.querySelectorAll('[data-terms],[data-mit]').forEach(b=>b.onclick=openTerms);
+function openInfo(){
+ const d=$('#about');d.querySelector('.aboutHelp').open=false;d.showModal();d.scrollTop=0
+}
 $('#info').onclick=openInfo;
 $('#save').onclick=()=>{$('#confirmDownload')?.remove();$('#saved').textContent='';$('#exporter').showModal()};
 $('#zip').onclick=()=>output(true);$('#dbSave').onclick=()=>output(false);

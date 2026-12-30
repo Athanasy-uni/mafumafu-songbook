@@ -1,13 +1,90 @@
-まふまふ　歌詞集　利用条件
+Mafumafu Songbook — Lyrics and data terms
 
-個人での改変
-ご自身で楽しむために、非営利の範囲で、画面のデザインや機能を変更したり、曲目を追加・整理したりできます。
+1. Code and bundled content
+The MIT License covers the original program code. Include the copyright and permission notices in all copies or substantial portions of the software. The full licence is in LICENSE in the repository and in README.txt in the application folder.
+The MIT License grants no rights to the lyrics, catalogue, search data or visual assets. They retain their own terms even when embedded in source files, compiled applications or exports.
 
-再配布の禁止
-元の歌詞集も改変したものも、全部・一部を問わず、第三者への再配布、転載、公開を禁止します。HTML や TXT を個別に渡すことも含みます。
+2. Lyrics and attribution
+Whenever you use lyrics from this collection, even an excerpt, credit all original lyricists under the names shown in the track credits. Include co-writers and rap lyricists. This attribution requirement applies regardless of the terms of use. A link or a performer’s name alone does not replace a writing credit.
+The respective rights holders retain their rights in the lyrics. This project grants no permission to reproduce, adapt, publish or distribute lyrics, even for a single song. Follow the rights holders’ terms and obtain any necessary permission. Giving credit alone does not grant permission.
 
-商用利用の禁止
-元の歌詞集も改変したものも、販売や収益化などの商用目的には利用できません。
+3. Personal backups and redistribution
+You may use the export function for personal backups, subject to the rights holders’ terms in Section 2. Do not redistribute this project’s complete lyrics dataset, whether free of charge or for payment. This includes distributing the TXT collection, JSON database or ZIP export, hosting a download mirror or bundling the dataset with an application. Changing the format or splitting the dataset into multiple downloads does not change this rule.
+To direct others to the original material, share the artist’s official links. A link alone requires no separate lyric credit when you do not include any lyric text.
+Official website · OFF VOCAL  https://uni-mafumafu.jp/off-vocal/
+piapro  https://piapro.jp/uni_mafumafu
+YouTube  https://www.youtube.com/channel/UCOTR1tcOAhjgi6YukrPpZxg
 
-権利について
-この条件は、歌詞集の制作者が権利を持つ部分に適用されます。歌詞などの著作権はそれぞれの権利者に帰属します。この条件は、第三者の著作物の改変や再配布を許諾するものではありません。法令で認められる利用を妨げるものではありません。
+4. Catalogue, search data and visual assets
+For the project author’s own selection, arrangement, annotations, search data and visual assets, you may make and modify copies for personal, noncommercial use. This permission excludes redistribution and commercial use of all or part of those materials, including modified versions.
+Examples include the catalogue and index in data/, lookup tables in src/launcher/, textures, icons and screenshots. Section 2 applies to the lyrics themselves. This project claims no exclusive rights over individual facts such as titles or release dates.
+
+5. No AI training
+Do not use any part of the lyrics, catalogue, search data or visual assets supplied with this project to train or fine-tune AI models, whether for commercial or noncommercial purposes.
+This includes preparing or supplying training datasets from excerpts or processed copies of these materials. This restriction does not apply to the program code licensed under MIT.
+
+6. Other rights and GitHub forks
+Third-party software, dictionaries and other materials remain subject to their own licences. These terms do not limit rights granted by law or by separate permission.
+GitHub’s Terms of Service govern viewing and forking the public repository on GitHub. A fork does not itself grant permission to redistribute the lyrics dataset elsewhere.
+
+────────────────────────────────────────
+
+Mafumafu Songbook 歌詞・データの利用条件
+
+1. コードと同梱データ
+本プロジェクト独自のプログラムコードには MIT ライセンスが適用されます。ソフトウェアの複製物または重要な部分には、著作権表示と許諾表示を含めてください。ライセンス全文はリポジトリの LICENSE またはアプリに付属する README.txt で確認できます。
+歌詞、楽曲データ、検索用データ、画像素材は MIT ライセンスの対象外です。ソースファイル、ビルド済みアプリ、書き出したファイルに含まれる場合も、それぞれの利用条件が適用されます。
+
+2. 歌詞の利用と作詞者の表示
+本歌詞集の歌詞を利用する際は、利用条件にかかわらず、一節だけでも原作詞者を必ず明記してください。共同作詞者やラップ詞の担当者を含め、各曲のクレジットに記載された名義をすべて表示してください。出典へのリンクや歌唱者名だけでは作詞者の表示に代えられません。
+歌詞の権利は各権利者に帰属します。本プロジェクトは、1 曲だけの場合も含め、歌詞の複製、翻案、公開、再配布を許諾するものではありません。作詞者名を表示した場合も、権利者の利用条件に従い、必要な許諾を得てください。
+
+3. 個人用のバックアップと再配布
+第 2 項の権利者の利用条件に従い、個人用のバックアップとしてデータを書き出せます。本プロジェクトの歌詞データセット全体を、有償・無償を問わず第三者に再配布することを禁止します。TXT 一式、JSON データベース、ZIP ファイルの配布、ミラーサイトでの公開、アプリへの同梱も対象です。形式を変えたり、複数のファイルに分割したりしても同じです。
+歌詞を紹介する際は、まふまふ本人の公式ページや投稿へのリンクをご案内ください。歌詞を掲載せずリンクだけを共有する場合は、作詞者名を別途記載する必要はありません。
+公式サイト・OFF VOCAL  https://uni-mafumafu.jp/off-vocal/
+piapro  https://piapro.jp/uni_mafumafu
+YouTube  https://www.youtube.com/channel/UCOTR1tcOAhjgi6YukrPpZxg
+
+4. 楽曲データ・検索用データ・画像素材
+曲目の選択・配列・注釈、検索用データ、画像素材のうち、制作者が権利を有する部分は、個人での非営利利用に限り複製・改変できます。改変の有無を問わず、全部または一部の再配布と商用利用は許諾の対象外です。
+対象には data/ 内の楽曲一覧や索引、src/launcher/ 内の検索用テーブル、背景素材、アイコン、スクリーンショットなどが含まれます。歌詞自体には第 2 項が適用されます。本プロジェクトは曲名や公開日など個々の事実に対する独占的な権利を主張しません。
+
+5. AI 学習への利用禁止
+営利・非営利を問わず、本プロジェクトに収録された歌詞、楽曲データ、検索用データ、画像素材の全部または一部を、AI モデルの学習やファインチューニングに使用することを禁止します。
+これらの抜粋や加工物を用いて学習用データセットを作成・提供する行為も対象です。MIT ライセンスが適用されるプログラムコードは、この制限の対象外です。
+
+6. その他の権利と GitHub でのフォーク
+第三者のソフトウェア、辞書、その他の素材にはそれぞれのライセンスが適用されます。本条件は、法令または別途の許諾に基づく権利を制限しません。
+GitHub 上での公開リポジトリの閲覧とフォークには GitHub の利用規約が適用されます。フォークしただけで、歌詞データセットを他の場所で再配布する権利が付与されることはありません。
+
+────────────────────────────────────────
+
+Mafumafu Songbook 歌词与数据使用条款
+
+1. 代码与随附内容
+本项目的原创程序代码采用 MIT 许可证。复制软件或其实质性部分时，须保留版权声明和许可声明。许可全文见仓库中的 LICENSE 或应用随附的 README.txt。
+MIT 许可证不涵盖歌词、曲库、检索数据和视觉素材。即使这些内容嵌入源文件、编译后的应用或导出文件，也仍适用各自的使用条件。
+
+2. 歌词使用与原作者署名
+无论适用何种使用条件，使用本歌词集中的歌词全文或片段时，均须按各曲的原始署名标明所有作词者，包括共同作词者和说唱词作者。仅列出演唱者或附上来源链接不能代替作词署名。
+歌词权利归各自的权利人所有。本项目不授予复制、改编、公开发布或再分发歌词的权利，即使只使用一首歌也一样。署名不能代替授权，仍须遵循权利人的使用条件并取得所需许可。
+
+3. 个人备份与再分发
+在遵循第 2 条所述权利人使用条件的前提下，可以导出数据供个人备份。无论免费或收费，均不得向第三方再分发本项目整理的整套歌词数据集，包括提供全套 TXT、JSON 数据库或 ZIP 导出包，建立下载镜像，或随应用一并分发。转换格式或拆分为多个文件分发整套数据，同样适用此限制。
+如需向他人介绍歌词来源，请分享まふまふ的官方页面或原投稿链接。仅分享链接且未使用歌词文本时，无需另列作词署名。
+官网 · OFF VOCAL  https://uni-mafumafu.jp/off-vocal/
+piapro  https://piapro.jp/uni_mafumafu
+YouTube  https://www.youtube.com/channel/UCOTR1tcOAhjgi6YukrPpZxg
+
+4. 曲库、检索数据与视觉素材
+对于曲目的选编、编排、注释、检索数据及视觉素材中由项目作者享有权利的部分，允许为个人非商业目的复制和修改。本许可不涵盖对这些内容的全部或部分进行再分发或商业使用，无论是否经过修改。
+上述内容包括 data/ 中的曲目表和索引、src/launcher/ 中的检索表，以及背景纹理、图标和界面截图等。歌词文本适用第 2 条。本项目不对曲名、公开日期等单项事实主张专有权利。
+
+5. 禁止用于 AI 训练
+无论是否出于商业目的，均不得将本项目收录的歌词、曲库、检索数据或视觉素材的全部或部分用于训练或微调 AI 模型。
+禁止使用上述内容的摘录或加工副本制作或提供 AI 训练数据集。本条限制不适用于采用 MIT 许可证的程序代码。
+
+6. 其他权利与 GitHub Fork
+第三方软件、词典和其他素材适用各自的许可证。本条款不限制适用法律或其他授权已赋予的权利。
+在 GitHub 站内查看和派生（Fork）公开仓库适用 GitHub 服务条款。Fork 本身不授予在其他渠道再分发整套歌词数据集的权利。

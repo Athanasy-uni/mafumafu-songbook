@@ -19,7 +19,10 @@ const version=src('../VERSION').trim();
 const out=path.join(process.argv[2],'data');
 const platform=process.argv[3];if(!['macOS','Windows'].includes(platform))throw Error('Invalid platform');
 const lines=src('shell.js').split('\n')
-let code=src('reader.js')
+const [en,ja,zh]=src('../../TERMS.txt').trim().split(/\r?\n\r?\n─{10,}\r?\n\r?\n/);
+if(!en||!ja||!zh)throw Error('Missing language in TERMS.txt');
+const legal={en,ja,zh,mit:src('../../LICENSE').trim()};
+let code=src('reader.js').replace('__LEGAL_TEXT__',()=>JSON.stringify(legal))
 for(const l of src('labels.js').trim().split('\n')){
  const prefix=l.split('=')[0]+'='
  code=code.split('\n').map(a=>a.startsWith(prefix)?l:a).join('\n')

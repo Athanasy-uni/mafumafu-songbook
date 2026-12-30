@@ -143,6 +143,7 @@ function describe(a){
  const msg=(zh,ja,en)=>lang==='ja'?ja:lang==='en'?en:zh;
  const href=a.getAttribute('href')||'';
  // Leave chapter navigation and in-page anchors unobstructed.
+ if(a.closest('#terms-copy,#officialSources'))return a.title;
  if(a.closest('nav.rail')||a.matches('.chapter,.brandmark')||href.startsWith('#'))return '';
  if(a.matches('[data-context]'))return msg('选一个词，查看它附近的明暗词和歌词原句。','語を選び、前後の明暗を表す語と歌詞の原文を確認できます。','Pick a word to see the light and dark terms around it in the lyrics.');
  if(a.matches('[data-sources]'))return '查阅逐曲统计表、原始资料和复核说明。';

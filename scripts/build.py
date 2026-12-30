@@ -38,6 +38,7 @@ def build(target):
     page=(ASSETS/'index.template.html').read_text(encoding='utf-8').replace('{{OPEN}}',launch).replace('{{LIST}}',''.join(rows))
     (book/'index.html').write_text(page,encoding='utf-8')
     usage=(ASSETS/'usage.txt').read_text(encoding='utf-8').replace('{{OPEN}}',launch).replace('{{VERSION}}',version)
+    usage=usage.replace('{{MIT}}',(ROOT/'LICENSE').read_text(encoding='utf-8').strip())
     for f in ('launcher/Go-LICENSE.txt','LICENSE-2.0.txt'):
         usage+='\n'+(SRC/f).read_text(encoding='utf-8')
     (book/'README.txt').write_text(usage,encoding='utf-8')

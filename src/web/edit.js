@@ -5,7 +5,7 @@ maintenance.id='maintenance';enable.type='checkbox';enable.id='allowEdit';ack.ap
 const enterEdit=btn('',toggleEditing,null,'textbtn'),leaveEdit=btn('',lockBook,null,'leaveEdit'),problem=el('p','editProblem');
 enterEdit.id='enterEdit';leaveEdit.id='leaveEdit';problem.setAttribute('role','alert');
 maintenance.append(summary,warning,ack,enterEdit,problem);
-$('#about .buttons').before(maintenance);$('#pending').after(leaveEdit);
+$('#about').append(maintenance);$('#pending').after(leaveEdit);
 const editor=el('dialog');editor.id='editor';editor.setAttribute('aria-labelledby','editName');document.body.append(editor);
 const labelBtn=(b,t)=>{b.textContent=b.title=t;b.setAttribute('aria-label',t)};
 function maintenanceLabels(){

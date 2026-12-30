@@ -2,9 +2,9 @@
 
 **English**　·　[日本語](README.ja.md)　·　[简体中文](README.zh-CN.md)
 
-[![v0.1.0](assets/version.svg)](src/VERSION) [![Custom terms](assets/license.svg)](TERMS.txt)
+[![v0.1.0](assets/version.svg)](src/VERSION) [![Code under MIT](assets/license.svg)](LICENSE) [![Lyrics and data terms](assets/data-terms.svg)](TERMS.txt)
 
-Personal modifications allowed · No redistribution · No commercial use
+**Always credit the original lyricists when using lyrics, including excerpts.**
 
 An unofficial, offline catalogue of **281 tracks** by or featuring まふまふ (Mafumafu), including songs written for other artists. Of the **120 tracks** with Japanese lyrics, 82 use original texts shared by まふまふ on Dropbox (74) and piapro (8). The other 38 use transcriptions checked against YouTube video descriptions. The remaining **161 tracks** have catalogue entries only.
 
@@ -96,11 +96,23 @@ python3 scripts/build.py Windows
 
 Open `Songbook.app` or `Songbook.exe` inside the corresponding folder under `dist/`. Keep the launcher, `index.html` and `data/` together. The build script leaves existing output folders untouched. Move a previous build before creating a new one.
 
-Local edits, backups and exports belong to your personal copy. Keep them out of version control.
+Keep your personal catalogue entries, lyric files, backups and data exports out of version control.
 
 ## Terms and licences
 
-The [terms of use](TERMS.txt) cover the parts of the songbook owned by its creator. You may modify them for personal, noncommercial use. Redistribution and commercial use of the original or modified songbook are prohibited, in whole or in part. The lyrics remain the property of their respective rights holders. These terms grant no additional rights to third-party works.
+**Code.** The [MIT License](LICENSE) covers the original program code. You may modify, redistribute and use the code commercially. Include the copyright and permission notices in all copies or substantial portions of the software.
+
+**Lyrics.** Credit all original lyricists whenever you use any lyric text, including excerpts. Preserve credited names, including co-writers and rap lyricists. This project cannot authorise reuse of individual songs. Follow each rights holder’s terms and obtain any required permission.
+
+**Backups and sharing.** You may export a personal backup. Do not redistribute the complete lyrics dataset, even for free, in another format, split across files or bundled with an app. Share official links instead.
+
+[Official website · OFF VOCAL](https://uni-mafumafu.jp/off-vocal/) · [piapro](https://piapro.jp/uni_mafumafu) · [YouTube](https://www.youtube.com/channel/UCOTR1tcOAhjgi6YukrPpZxg)
+
+**Data and assets.** The [lyrics and data terms](TERMS.txt) apply to the project author’s contributions to the catalogue, search data and visual assets, including embedded copies. Personal, noncommercial copying and modification are permitted. Redistribution and commercial use of these materials, in whole or in part, are outside this permission. Third-party materials retain their own licences.
+
+**No AI training.** Do not use any part of the lyrics, catalogue, search data or visual assets supplied with this project to train or fine-tune AI models, whether for commercial or noncommercial purposes. This includes preparing or supplying training datasets from excerpts or processed copies of these materials. This restriction does not apply to the program code licensed under MIT.
+
+Viewing and forking the repository on GitHub are governed by the [GitHub Terms of Service](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#d-user-generated-content). A fork grants no additional permission to republish the lyrics dataset elsewhere.
 
 The Windows reading dictionary uses selected entries from [SudachiDict-core](https://github.com/WorksApplications/SudachiDict) 20260723 by Works Applications, filtered and converted to hiragana. See the [Apache 2.0 license](src/LICENSE-2.0.txt) for the dictionary and the [Go license](src/launcher/Go-LICENSE.txt) for Go.
 

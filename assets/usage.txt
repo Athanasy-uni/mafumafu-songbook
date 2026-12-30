@@ -1,21 +1,28 @@
 Mafumafu Songbook v{{VERSION}}
 
 Lyrics by まふまふ (Mafumafu) and the co-writers credited on each track.
+OFF VOCAL  https://uni-mafumafu.jp/off-vocal/
 YouTube  https://www.youtube.com/channel/UCOTR1tcOAhjgi6YukrPpZxg
 piapro   https://piapro.jp/uni_mafumafu
 GitHub   https://github.com/Athanasy-uni/mafumafu-songbook
 
 日本語
-フォルダ全体を書き込み可能な場所に置き、{{OPEN}} を開いてください。歌詞のない曲も曲名・歌手・クレジットなどで検索できます。編集と書き出しは個人用です。編集した内容やバックアップは公開しないでください。
+フォルダ全体を書き込み可能な場所に置き、{{OPEN}} を開いてください。歌詞のない曲も曲名・歌手・クレジットなどで検索できます。コードには MIT ライセンスが適用されます。歌詞・データの利用条件は TERMS.txt をご覧ください。歌詞の全部または一部を利用する際は、利用条件にかかわらず必ず原作詞者全員を明記してください。
+作詞者の表示だけで転載が許諾されるわけではありません。権利者の利用条件に従ってください。個人用のバックアップは作成できます。歌詞データセット全体は再配布せず、上記の公式リンクをご利用ください。
+歌詞、データ、画像素材を AI モデルの学習やファインチューニングに使用することは禁止です。
 
 中文
-请将整个文件夹放在可写位置，双击「{{OPEN}}」。只收录曲目信息的作品仍可按歌名、歌手和署名检索。个人编辑产生的数据、备份及导出文件请勿公开。
+请将整个文件夹放在可写位置，双击「{{OPEN}}」。只收录曲目信息的作品仍可按歌名、歌手和署名检索。程序代码采用 MIT 许可证。歌词与数据适用 TERMS.txt 中的单独条款。无论适用何种使用条件，使用歌词全文或片段均须标明全部原作词者。
+署名不能代替授权，请遵循权利人的使用条件。允许导出个人备份，禁止再分发整套歌词数据集。分享时请使用上方的官方链接。
+不得将歌词、数据或视觉素材用于训练或微调 AI 模型。
 
 English
-Keep the whole folder in a writable location and open {{OPEN}}. Tracks without lyrics remain searchable by title, artist and credits. Keep local edits, exports and backups private.
+Keep the whole folder in a writable location and open {{OPEN}}. Tracks without lyrics remain searchable by title, artist and credits. The code is licensed under MIT. See TERMS.txt for lyrics and data. Every use of lyrics, including excerpts, requires crediting all original lyricists, regardless of the applicable terms.
+Credit alone does not grant permission. Follow the rights holders’ terms. You may export a personal backup. Do not redistribute the complete lyrics dataset. Share the official links above.
+Do not use the lyrics, data or visual assets to train or fine-tune AI models.
 
-TERMS.txt ／ 使用条款 ／ Terms
-歌詞の権利は各権利者に帰属します。Lyrics belong to their respective rights holders.
+Code licence ／ コードのライセンス ／ 代码许可
+{{MIT}}
 
 Third-party notices
 Go license and Apache License 2.0 follow. The Windows reading dictionary contains selected entries from SudachiDict-core 20260723, Works Applications, converted to hiragana and filtered. https://github.com/WorksApplications/SudachiDict

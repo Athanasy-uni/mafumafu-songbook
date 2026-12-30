@@ -15,13 +15,22 @@ def normalize(s):
 def check():
     version=(ROOT/'src/VERSION').read_text(encoding='utf-8').strip()
     require(re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+',version),'Invalid version')
+    license_text=(ROOT/'LICENSE').read_text(encoding='utf-8')
+    require(license_text.startswith('MIT License\n') and 'Copyright (c)' in license_text,'Missing MIT notice')
+    require('{{MIT}}' in (ROOT/'assets/usage.txt').read_text(encoding='utf-8'),'Missing build notice')
+    terms=(ROOT/'TERMS.txt').read_text(encoding='utf-8').strip().split('\n\n'+'─'*40+'\n\n')
+    require(len(terms)==3,'Expected English, Japanese and Chinese terms')
+    links=[re.findall(r'  (https://\S+)$',section,re.M) for section in terms]
+    require(len(links[0])==3 and links[0]==links[1]==links[2],'Official links differ across translations')
+    require(all('MIT' in t and 'GitHub' in t and 'JSON' in t for t in terms),'Missing licence or export information')
     pages=('README.md','README.ja.md','README.zh-CN.md')
     version_badge=(ROOT/'assets/version.svg').read_text(encoding='utf-8')
     require(f'>v{version}</text>' in version_badge,'Badge does not match src/VERSION')
     for page in pages:
         readme=(ROOT/page).read_text(encoding='utf-8')
         require(f'[![v{version}](assets/version.svg)](src/VERSION)' in readme,f'{page}: incorrect version badge')
-        require('](assets/license.svg)](TERMS.txt)' in readme,f'{page}: missing terms badge')
+        require('](assets/license.svg)](LICENSE)' in readme,f'{page}: missing code licence badge')
+        require('](assets/data-terms.svg)](TERMS.txt)' in readme,f'{page}: missing data terms badge')
         links=set(re.findall(r'\]\((?!https?://)([^)]+)\)',readme))
         require(set(pages)-{page} <= links,f'{page}: missing language switch')
         for target in links:
@@ -62,6 +71,11 @@ def check():
         p=D/'lyrics'/name
         raw_txt=p.read_bytes()
         require(not p.is_symlink() and raw_txt==f['text'].encode('utf-8') and sha(raw_txt)==r['sha256'],name)
+        # Check original credits without changing the author-supplied text.
+        credits=' '.join(line for line in f['text'].splitlines() if re.search(r'作詞|Lyrics:|ラップ詞|^Rap',line))
+        credits=normalize(credits.replace('Mafumafu','まふまふ'))
+        writers=s['words'].split('（',1)[0].split(' & ')
+        require(all(w and normalize(w) in credits for w in writers),f'Missing lyricist credit: {name}')
         files.add(name)
     require(len(files)==len(allowed) and files=={normalize(p.name) for p in (D/'lyrics').iterdir()},'Unexpected TXT')
     require({p.name for p in D.iterdir()}=={'public.csv','lyric-sources.csv','catalog.json','search-index.json','lyrics'},'Unexpected data')

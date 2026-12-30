@@ -405,16 +405,36 @@ article.blank #tools:empty{display:none}
 .guideToggle span{border:1px solid currentColor;border-radius:100%;font:13px/16px var(--songti);width:18px;height:18px;text-align:center}
 .guideToggle[aria-expanded=true],.guideToggle:hover{color:var(--blue);background:var(--hover);text-decoration:none}
 #searchGuide,#about,#about footer strong,#terms,#terms-copy :is(h2,h3){font-family:var(--songti)}
+#about{width:min(550px,94vw);line-height:1.65;overflow-wrap:anywhere}
+#about .aboutHead,.legalLinks,#about .official,#officialSources{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 18px}
+#about .aboutHead{justify-content:space-between;align-items:center}
+#about .aboutHead h2{margin:0;font-size:22px;font-weight:600;letter-spacing:.02em}
+#about .aboutHead button,#about .updated,#about footer p{margin:0;font-size:13px;color:var(--dim)}
+#about footer p span{display:inline-block}
+#about .rules{display:grid;grid-template-columns:auto 1fr;gap:9px 18px;margin:16px 0 10px;padding-top:15px;word-break:normal;font-size:14px;line-height:1.75}
+#about dt{font-weight:600}
+#about dd{margin:0;color:var(--ink);text-wrap:balance}
+#about .legalLinks button,#officialSources a{color:var(--blue);font:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+#about .legalLinks{font-size:14px;gap:4px 20px}
+#about .legalLinks button{padding:4px 0}
+#about .official{margin:8px 0 16px;font-size:13px;color:var(--dim);gap:4px 12px}
+#officialSources{gap:3px 14px}
+#officialSources a::after{content:' ↗'}
+#about .aboutHelp{margin:0;border-top:1px solid var(--rule);padding:12px 0;font-size:13px;color:var(--muted)}
+#about .aboutHelp summary{cursor:pointer;width:fit-content}
 #terms-copy{line-height:1.85;overflow-wrap:anywhere}
+#terms-copy:lang(en) p{margin:.65em 0}
 #terms-copy h2{margin:0;color:var(--blue);font-weight:600;font-size:clamp(17px,5.5vw,20px);line-height:1.5;letter-spacing:.025em;word-break:keep-all;text-wrap:balance}
 #terms-copy h3{font-weight:600;font-size:16px;line-height:1.65;margin:1.2em 0 .2em}
 #terms-copy p{text-wrap:pretty}
+#terms-copy a{color:var(--blue);text-decoration:underline;text-underline-offset:.2em}
+#terms-copy a::after{content:' ↗'}
 #terms-copy h2:focus{outline:none}
 html:lang(zh) :is(#it,#et,#deleteHeading,#editor .editContent h3){font-family:var(--songti)}
 @media(max-width:420px){
  :is(#exporter,#importer) .close h2{font-size:20px;letter-spacing:normal;line-height:1.35;text-wrap:balance}
  :is(#exporter,#importer) .close button{flex:none}
- #about .rules{text-wrap:balance}
+ #about .aboutHead h2{font-size:19px}
 }
 .searchGuide{font-size:13px;line-height:1.7;color:var(--muted);padding:4px 4px 10px;border-bottom:1px solid var(--rule);margin-bottom:10px}
 .searchGuide p+p{margin-top:6px}

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Songbook</string>
+	<key>CFBundleExecutable</key>
+	<string>Songbook</string>
+	<key>CFBundleIconFile</key>
+	<string>Book.icns</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.mafumafu.songbook.public</string>
+	<key>CFBundleName</key>
+	<string>Songbook</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>{{VERSION}}</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>13.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>開いている歌詞集のタブを選択し、同じページが重複して開くのを防ぎます。</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+</dict>
+</plist>

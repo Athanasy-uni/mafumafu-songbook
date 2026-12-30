@@ -1,0 +1,21 @@
+Mafumafu Songbook v{{VERSION}}
+
+Lyrics by まふまふ (Mafumafu) and the co-writers credited on each track.
+YouTube  https://www.youtube.com/channel/UCOTR1tcOAhjgi6YukrPpZxg
+piapro   https://piapro.jp/uni_mafumafu
+GitHub   https://github.com/Athanasy-uni/mafumafu-songbook
+
+日本語
+フォルダ全体を書き込み可能な場所に置き、{{OPEN}} を開いてください。歌詞のない曲も曲名・歌手・クレジットなどで検索できます。編集と書き出しは個人用です。編集した内容やバックアップは公開しないでください。
+
+中文
+请将整个文件夹放在可写位置，双击「{{OPEN}}」。只收录曲目信息的作品仍可按歌名、歌手和署名检索。个人编辑产生的数据、备份及导出文件请勿公开。
+
+English
+Keep the whole folder in a writable location and open {{OPEN}}. Tracks without lyrics remain searchable by title, artist and credits. Keep local edits, exports and backups private.
+
+TERMS.txt ／ 使用条款 ／ Terms
+歌詞の権利は各権利者に帰属します。Lyrics belong to their respective rights holders.
+
+Third-party notices
+Go license and Apache License 2.0 follow. The Windows reading dictionary contains selected entries from SudachiDict-core 20260723, Works Applications, converted to hiragana and filtered. https://github.com/WorksApplications/SudachiDict

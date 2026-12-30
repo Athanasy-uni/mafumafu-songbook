@@ -1,0 +1,68 @@
+#maintenance[hidden],#maintenance [hidden],.top [hidden],#editor [hidden]{display:none!important}
+.top h1{margin-right:auto}
+#maintenance{border-top:1px solid var(--rule);padding:13px 0 4px;font-size:13px;line-height:1.7;color:var(--muted)}
+#maintenance summary{cursor:pointer;width:fit-content}
+#maintenance label,.edCheckbox{display:flex;align-items:center;gap:9px;margin:12px 0;color:var(--ink);cursor:pointer}
+#maintenance input,.edCheckbox input{margin:0;width:16px;height:16px;accent-color:var(--blue)}
+#enterEdit,#editor .textbtn{color:var(--blue);font-size:14px;padding:6px 0}
+#leaveEdit,#tools #editSong{color:var(--blue);background:var(--chosen);border-radius:4px;padding:6px 10px}
+#editor,#deleteDialog{border-radius:6px;background:var(--paper);overflow-wrap:anywhere}
+#editor{width:min(690px,95vw);padding:0;max-height:min(92dvh,900px);overflow:hidden}
+#editor[open]{display:flex;flex-direction:column}
+.editorHead,.editorFoot,.edInline,.editTabs,.editTags{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.editorHead,.editorFoot,.editTabs{flex-shrink:0}
+.editorHead{padding:22px 28px 12px;justify-content:space-between;flex-wrap:nowrap}
+.editorHead h2{font:600 21px/1.45 var(--serif);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.editorHead button{width:32px;height:32px;flex-shrink:0}
+.editTabs{padding:0 28px;border-bottom:1px solid var(--rule);gap:22px}
+.editTabs button{font-size:14px;padding:10px 0;border-bottom:2px solid transparent;color:var(--muted)}
+.editTabs button[aria-pressed=true]{color:var(--blue);border-color:currentColor;font-weight:600}
+.editContent{overflow:auto;overscroll-behavior:contain;min-height:0;padding:18px 28px 24px}
+.editContent h3{font:600 15px/1.5 var(--serif);margin:16px 0 10px}
+.edInline{justify-content:space-between;gap:8px;margin-block:6px}
+.edInline h3{margin:0}
+.edField{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:13px;margin:9px 0}
+.edGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.edGrid .edField{margin:4px 0}
+#editor :is(input:not([type=checkbox]),textarea,select),#confirmTitle{margin:0;min-width:0;max-width:100%;font:15px/1.65 var(--field-face,var(--ui-sans)),system-ui,sans-serif;letter-spacing:.015em;color:var(--ink);background:var(--field);border:1px solid var(--edge);border-radius:4px;padding:7px 10px}
+#editTitle,#confirmTitle{--field-face:var(--source-serif)}
+#editAlias,#editRelease,#editLabel,#editor .edGrid input{--field-face:"Songbook Gothic"}
+#editor .edInline input{flex:1;width:100px}
+#editor select{width:auto}
+#editor textarea{resize:vertical;min-height:60px}
+#editor #editText{font:16px/1.95 var(--serif);min-height:150px;height:clamp(165px,36dvh,395px);padding:12px 16px;tab-size:2}
+#editor .edHint{color:var(--muted);font-size:12px}
+.editorFoot{padding:14px 28px 20px;justify-content:flex-end;border-top:1px solid var(--rule);font-size:14px;gap:18px}
+.editorFoot .primary{border-radius:4px}
+#editor .edDanger,#deleteDialog .edDanger{color:var(--red);font-size:14px;padding-block:8px}
+#deleteSong{margin-right:auto}
+#deleteDialog{width:min(450px,94vw);font-size:14px;line-height:1.8}
+#deleteDialog .editorFoot{padding:10px 0 0;margin-top:20px}
+.deleteName{display:block;margin:15px 0;font:600 18px/1.5 var(--serif);user-select:text}
+.editProblem:not(:empty){color:var(--red);font-size:13px;padding:10px 0}
+#editStatus:not(:empty){padding-inline:28px}
+.editTags{gap:6px;margin:12px 0}
+.editTags button{font-size:13px;padding:5px 8px;border:1px solid var(--rule);border-radius:5px;color:var(--muted)}
+.editTags button[aria-pressed=true]{color:var(--blue);background:var(--chosen);font-weight:600;border-color:currentColor}
+#editor button:not(:disabled):hover,#deleteDialog button:not(:disabled):hover,#maintenance button:not(:disabled):hover{text-decoration:underline;text-underline-offset:4px}
+#editor button:disabled,#deleteDialog button:disabled,#enterEdit:disabled{opacity:.45;cursor:default}
+@media(max-width:760px){
+ .top #leaveEdit{font-size:12px;padding:6px}
+ .top:has(#leaveEdit:not([hidden])) h1 span{display:none}
+ .editTabs,.editorHead,.editorFoot,.editContent{padding-inline:16px;gap:12px}
+ .edGrid{grid-template-columns:minmax(0,1fr);gap:0}
+ .editTabs button,.editorFoot button{font-size:13px}
+ .editorFoot .primary{padding:9px 13px}
+ .editorHead{padding-block:12px 4px}
+ .editorFoot{padding-block:10px 12px}
+ .edInline{justify-content:flex-start}
+}
+@media(max-width:420px){
+ #editor{width:96vw;max-width:96vw;max-height:95dvh}
+ #editor .editTabs{gap:12px;justify-content:space-between}
+ #editor .editTabs button,#editor .editorFoot button{font-size:13px}
+ #editor .editorFoot{gap:12px;flex-wrap:nowrap}
+ #editor .editorFoot button{white-space:nowrap}
+ #editor .editorFoot .primary{padding:9px 12px}
+ :lang(en) #editor .editTabs button{font-size:12px}
+}

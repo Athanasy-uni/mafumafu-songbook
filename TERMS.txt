@@ -16,6 +16,7 @@ piapro  https://piapro.jp/uni_mafumafu
 YouTube  https://www.youtube.com/channel/UCOTR1tcOAhjgi6YukrPpZxg
 
 4. Catalogue, search data and visual assets
+The catalogue covers songs with lyrics written or co-written by Mafumafu. This includes titles, writing and vocal credits, release information and video links.
 For the project author’s own selection, arrangement, annotations, search data and visual assets, you may make and modify copies for personal, noncommercial use. This permission excludes redistribution and commercial use of all or part of those materials, including modified versions.
 Examples include the catalogue and index in data/, lookup tables in src/launcher/, textures, icons and screenshots. Section 2 applies to the lyrics themselves. This project claims no exclusive rights over individual facts such as titles or release dates.
 
@@ -47,6 +48,7 @@ piapro  https://piapro.jp/uni_mafumafu
 YouTube  https://www.youtube.com/channel/UCOTR1tcOAhjgi6YukrPpZxg
 
 4. 楽曲データ・検索用データ・画像素材
+楽曲データには、まふまふが単独または共同で作詞した作品の曲名、制作・歌唱クレジット、リリース情報、動画へのリンクなどが含まれます。
 曲目の選択・配列・注釈、検索用データ、画像素材のうち、制作者が権利を有する部分は、個人での非営利利用に限り複製・改変できます。改変の有無を問わず、全部または一部の再配布と商用利用は許諾の対象外です。
 対象には data/ 内の楽曲一覧や索引、src/launcher/ 内の検索用テーブル、背景素材、アイコン、スクリーンショットなどが含まれます。歌詞自体には第 2 項が適用されます。本プロジェクトは曲名や公開日など個々の事実に対する独占的な権利を主張しません。
 
@@ -78,6 +80,7 @@ piapro  https://piapro.jp/uni_mafumafu
 YouTube  https://www.youtube.com/channel/UCOTR1tcOAhjgi6YukrPpZxg
 
 4. 曲库、检索数据与视觉素材
+曲库收录的作品均由まふまふ独立或共同作词。曲目元数据包括曲名、创作及演唱署名、发行信息和投稿链接。
 对于曲目的选编、编排、注释、检索数据及视觉素材中由项目作者享有权利的部分，允许为个人非商业目的复制和修改。本许可不涵盖对这些内容的全部或部分进行再分发或商业使用，无论是否经过修改。
 上述内容包括 data/ 中的曲目表和索引、src/launcher/ 中的检索表，以及背景纹理、图标和界面截图等。歌词文本适用第 2 条。本项目不对曲名、公开日期等单项事实主张专有权利。
 

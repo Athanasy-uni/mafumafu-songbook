@@ -5,7 +5,7 @@ maintenance.id='maintenance';enable.type='checkbox';enable.id='allowEdit';ack.ap
 const enterEdit=btn('',toggleEditing,null,'textbtn'),leaveEdit=btn('',lockBook,null,'leaveEdit'),problem=el('p','editProblem');
 enterEdit.id='enterEdit';leaveEdit.id='leaveEdit';problem.setAttribute('role','alert');
 maintenance.append(summary,warning,ack,enterEdit,problem);
-$('#about').append(maintenance);$('#pending').after(leaveEdit);
+$('#about .credits').before(maintenance);$('#pending').after(leaveEdit);
 const editor=el('dialog');editor.id='editor';editor.setAttribute('aria-labelledby','editName');document.body.append(editor);
 const labelBtn=(b,t)=>{b.textContent=b.title=t;b.setAttribute('aria-label',t)};
 function maintenanceLabels(){
@@ -66,7 +66,18 @@ function lockBook(){
  maintenanceLabels()
 }
 window.addEventListener('pagehide',lockBook);
-window.addEventListener('beforeunload',e=>{if(editingDraft||saving){e.preventDefault();e.returnValue=''}});
+window.addEventListener('beforeunload',e=>{if(editingDraft||hasAddDraft()||saving){e.preventDefault();e.returnValue=''}});
+// Match the launcher's partial dates without normalizing impossible days.
+function dateProblem(value){
+ if(!value)return '';
+ if(!/^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(value))return msg('日期请用 YYYY、YYYY-MM 或 YYYY-MM-DD。','日付は YYYY、YYYY-MM、YYYY-MM-DD のいずれかで入力してください。','Use YYYY, YYYY-MM or YYYY-MM-DD.');
+ const [year,month=1,day=1]=value.split('-').map(Number);
+ if(month<1||month>12)return msg('月份应为 01 至 12。','月は 01 から 12 までです。','Use a month from 01 to 12.');
+ const leap=year%4===0&&(year%100!==0||year%400===0);
+ const last=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31][month-1];
+ if(day<1||day>last)return msg(value+' 不是有效日期。该月日期范围为 01 至 '+last+' 日。',value+' は無効です。この月は 01 日から '+last+' 日までです。',value+' is invalid. Choose a day from 01 to '+last+' for this month.');
+ return ''
+}
 function makeFile(x,text){
  let i=0,label,name;
  do{
@@ -148,13 +159,21 @@ async function writeBook(updated,id,version,modal,status,remove=null){
  notice(msg('已保存，搜索索引已更新。','保存し、検索索引を更新しました。','Saved and reindexed.'));
  return true
 }
-for(const d of [editor,dialog])d.addEventListener('cancel',e=>{if(saving)e.preventDefault()});
-function discard(){
- if(!editingDraft)return true;
+for(const d of [editor,dialog])d.addEventListener('cancel',e=>{if(!discard(d))e.preventDefault()});
+dialog.addEventListener('close',()=>{
+ if(dialog.open)return;
+ loadSerial++;draft=[];linked=null;manualDraft=retryBatch=false;
+ $('#title').value=$('#paste').value=$('#files').value='';
+ $('#preview').replaceChildren()
+});
+function discard(modal=editor){
+ if(saving)return false;
+ const unsaved=modal===dialog?hasAddDraft():editingDraft;
+ if(!unsaved)return true;
  if(!confirm(msg('放弃尚未保存的修改？','保存せずに変更を破棄しますか？','Discard unsaved edits?')))return false;
- editingDraft=false;return true
+ if(modal===editor)editingDraft=false;
+ return true
 }
-editor.addEventListener('cancel',e=>{if(saving||!discard())e.preventDefault()});
 editor.addEventListener('input',e=>{if(e.target.id!=='editVersion')editingDraft=true});
 editor.addEventListener('close',()=>{editingDraft=false;editor.replaceChildren()});
 function openEditor(){
@@ -187,7 +206,13 @@ function openEditor(){
  const title=field(meta,tr('曲名'),x.title,val=>x.title=val,'editTitle');
  title.maxLength=150;
  field(meta,tr('別題'),x.alias,val=>{if(val)x.alias=val;else delete x.alias},'editAlias');
- field(meta,msg('公开日期','公開日','Release date'),x.date,val=>x.date=val.trim(),'editDate').placeholder='YYYY-MM-DD';
+ const dateInput=field(meta,msg('公开日期','公開日','Release date'),x.date,val=>x.date=val.trim(),'editDate');
+ dateInput.placeholder='YYYY-MM-DD';
+ dateInput.addEventListener('input',()=>{
+  if(dateInput.hasAttribute('aria-invalid')){
+   dateInput.removeAttribute('aria-invalid');dateInput.removeAttribute('aria-describedby');status.textContent=''
+  }
+ });
  field(meta,msg('收录与投稿（用 / 分隔）','収録・公開（ / で区切る）','Albums and posts (separate with /)'),x.release,val=>x.release=val,'editRelease',true).rows=2;
  const check=el('label','edCheckbox'),cb=el('input');cb.type='checkbox';cb.checked=!!x.check;cb.onchange=()=>x.check=cb.checked;check.append(cb,tr('要確認'));meta.append(check);
  const tags=el('div','editTags'),tagNote=el('h3','',msg('筛选标签','絞り込みタグ','Filter tags'));
@@ -278,11 +303,16 @@ function openEditor(){
   },null,'textbtn'))
  }
  renderPosts();
- function fail(page,text,field){select(page);status.textContent=text;field?.focus()}
+ function fail(page,text,field){
+  select(page);status.textContent=text;
+  if(field===dateInput){field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby',status.id)}
+  field?.focus()
+ }
  async function save(){
   x.title=x.title.trim();
   if(!x.title)return fail(1,msg('请输入歌名。','曲名を入力してください。','Enter a title.'),title);
-  if(x.date&&!/^\d{4}(?:-\d\d(?:-\d\d)?)?$/.test(x.date))return fail(1,msg('请填写年份或日期。','年または日付を入力してください。','Use a year or a date.'),$('#editDate'));
+  const issue=dateProblem(x.date);
+  if(issue)return fail(1,issue,dateInput);
   const empty=x.files.findIndex(f=>!f.label.trim()||!bodyOf(f.text).trim());
   if(empty!==-1){selected=empty;renderWords();return fail(0,msg('请填写版本名和歌词，或移除此版。','版名と歌詞を入力するか、この版を外してください。','Enter lyrics and version, or remove this version.'),$('#editText'))}
   for(const [i,p] of posts.entries()){

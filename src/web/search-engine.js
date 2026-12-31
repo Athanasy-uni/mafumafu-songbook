@@ -3,7 +3,7 @@ let lookup=createLookup();
 function createLookup(){
  const {edges:savedEdges,readings,forms,terms:dictionary,supplement}=MAFU.searchIndex;
  const latin=s=>s.replace(/\p{Script=Latin}/gu,ch=>ch.normalize('NFD').replace(/\p{M}/gu,''));
- const fold=s=>latin(s).replace(/[一-鿿]/gu,ch=>forms[ch]||ch);
+ const fold=s=>latin(s).replace(/’/g,"'").replace(/[一-鿿]/gu,ch=>forms[ch]||ch);
  const maps={terms:new Map(),people:new Map(),loans:new Map(),sounds:new Map(),nameSounds:new Map()};
  // The shared dictionary includes phonetic spellings alongside translation keys.
  // Keep their origins separate so a disabled reading cannot leak back as an alias.
@@ -16,8 +16,21 @@ function createLookup(){
   return maps[section]
  }
  const loanKana=new Set(),latinNames=new Set(),latinWords=new Set(),spacedNames=new Set();
+ // Keep word spacing for English and never treat a translation as a credit.
+ const english=new Map(),englishKey=s=>s.toLowerCase().replace(/’/g,"'").replace(/\s+/gu,' ').replace(/[.!?,…]+$/u,'');
+ let longest=1;
+ const [baseTerms,glosses=__ENGLISH_FALLBACK__]=dictionary.split('[english]');
+ for(const line of glosses.split(/\r?\n/)){
+  if(!line||line.startsWith('#'))continue;
+  const [from,to]=line.split('='),targets=new Set(to.split('|').map(key));
+  for(const input of from.split('|')){
+   const phrase=englishKey(input);
+   english.set(phrase,targets);
+   longest=Math.max(longest,phrase.split(' ').length)
+  }
+ }
  let section='';
- for(const line of dictionary.split(/\r?\n/)){
+ for(const line of baseTerms.split(/\r?\n/)){
   if(!line||line.startsWith('#'))continue;
   if(line.startsWith('[')){section=line.slice(1,-1);continue}
   const [from,to]=line.split('=');
@@ -312,6 +325,31 @@ function createLookup(){
  }
  let terms=[],cross=true,signature='';
  const results=new Map();
+ function queryParts(query,split){
+  if(!split){
+   const single=query.match(/^(?:"([^"]*)"|“([^”]*)”|「([^」]*)」)$/u);
+   return [single?(single[1]??single[2]??single[3]):query]
+  }
+  const tokens=Array.from(query.matchAll(/"([^"]*)"|“([^”]*)”|「([^」]*)」|[^\s"“「]+|["“「]/gu));
+  const parts=[];
+  for(let i=0;i<tokens.length;i++){
+   const [token,straight,curly,corner]=tokens[i];
+   let part=straight??curly??corner??token;
+   // Only join adjacent unquoted words in an exact dictionary phrase.
+   if(cross&&/^[a-z]/i.test(token)){
+    let candidate=token,end=i;
+    for(let j=i+1;j<tokens.length&&j<i+longest;j++){
+     const next=tokens[j][0];
+     if(!/^[a-z]/i.test(next))break;
+     candidate+=' '+next;
+     if(english.has(englishKey(candidate))){part=candidate;end=j}
+    }
+    i=end
+   }
+   parts.push(part)
+  }
+  return parts
+ }
  function prepare(raw,opts){
   results.clear();terms=[];cross=opts.cross;
   const useReading=opts.reading??opts.kana??true;
@@ -319,11 +357,9 @@ function createLookup(){
   // have on its own, even when two different spellings share a kana key.
   const seen=new Set();
   const query=raw.normalize('NFKC').trim();
-  const tokens=opts.split===false
-   ? [query.match(/^(?:"([^"]*)"|“([^”]*)”|「([^」]*)」)$/u)??[query]]
-   : query.matchAll(/"([^"]*)"|“([^”]*)”|「([^」]*)」|[^\s"“「]+|["“「]/gu);
-  for(const [token,straight,curly,corner] of tokens){
-   const text=(straight??curly??corner??token).trim().toLowerCase();
+  for(const token of queryParts(query,opts.split!==false)){
+   const text=token.trim().toLowerCase();
+   const gloss=cross&&english.get(englishKey(text));
    if(!text||seen.has(text))continue;
    seen.add(text);
    const w=key(text);
@@ -341,13 +377,13 @@ function createLookup(){
    if(useReading){include(maps.sounds,aliases);include(maps.nameSounds,credits)}
    const name=latinNames.has(k)||maps.people.has(k)||maps.nameSounds.has(k);
    const loan=ascii&&maps.loans.has(k);
-   const spoken=useReading&&phon&&!name&&!loan&&(!latinWords.has(k)||maps.sounds.has(k));
+   const spoken=useReading&&phon&&!gloss&&!name&&!loan&&(!latinWords.has(k)||maps.sounds.has(k));
    const phrase=/\s/u.test(text)||spacedNames.has(w);
    const latinPhrase=/^[\p{Script=Latin}\d'’.-]+(?:\s+[\p{Script=Latin}\d'’.-]+)+$/u.test(text)?
     (cross?fold(text):text).replace(/\s+/gu,' '):null;
    const nico=cross&&/^(?:n站|nico|ニコニコ|ニコニコ動画|ニコ動)$/.test(text);
    const skipRomanTag=!useReading&&ascii&&maps.nameSounds.has(k);
-   terms.push({w,k,spelling,literal,parts,phon:spoken?phon:'',jp,expand,katakanaLoan,aliases,credits,name,phrase,latinPhrase,nico,skipRomanTag})
+   terms.push({w,k,gloss,spelling,literal,parts,phon:spoken?phon:'',jp,expand,katakanaLoan,aliases,credits,name,phrase,latinPhrase,nico,skipRomanTag})
   }
   // A separate no / ni / wa is useful in a Japanese phrase. Keep short
   // English queries such as "no" from matching every instance of の.
@@ -403,6 +439,9 @@ function createLookup(){
   if(type!=='lyrics'&&type!=='title'&&type!=='release'){
    for(const word of t.credits)addAlias(word,true)
   }
+  if(t.gloss&&(type==='title'||type==='lyrics')){
+   for(const word of t.gloss)if(!t.aliases.has(word))addAlias(word)
+  }
   if(t.name)return hits;
   // Preserve the order of Chinese characters in titles such as 神様の遺伝子.
   if(cross&&!hits.length&&type==='title'&&/^[一-鿿]{3,}$/.test(t.k)){
@@ -446,7 +485,7 @@ function createLookup(){
    }
   }
   // Avoid unrelated senses of the few very common one-character glosses.
-  if(hits.length&&/^(月亮|月球|春天|天空|sora|そら|雪花|下雪|星星|星辰|烟花|烟火|焰火|爱情|爱恋|恋爱|猫猫曲|猫|猫咪|猫猫)$/.test(t.k)){
+  if(hits.length&&(t.gloss||/^(月亮|月球|春天|天空|sora|そら|雪花|下雪|星星|星辰|烟花|烟火|焰火|爱情|爱恋|恋爱|猫猫曲|猫|猫咪|猫猫)$/.test(t.k))){
    return hits.filter(([l,r])=>{
     const word=f.raw.slice(l,r),before=f.raw[l-1]||'',after=f.raw.slice(r,r+3);
     if(word==='ぬこ'&&after.startsWith('と'))return false;

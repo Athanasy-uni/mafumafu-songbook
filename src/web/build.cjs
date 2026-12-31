@@ -18,6 +18,8 @@ const faces=[
 const version=src('../VERSION').trim();
 const out=path.join(process.argv[2],'data');
 const platform=process.argv[3];if(!['macOS','Windows'].includes(platform))throw Error('Invalid platform');
+const english=src('../launcher/search-terms.txt').split('[english]')[1]
+if(!english)throw Error('Missing English search terms')
 const lines=src('shell.js').split('\n')
 const [en,ja,zh]=src('../../TERMS.txt').trim().split(/\r?\n\r?\n─{10,}\r?\n\r?\n/);
 if(!en||!ja||!zh)throw Error('Missing language in TERMS.txt');
@@ -30,7 +32,7 @@ for(const l of src('labels.js').trim().split('\n')){
 code=code.replace('/* preview functions */',()=>src('preview.js')+'\n'+src('edit.js'))
  .replace('__STYLE__',()=>JSON.stringify([faces,src('style.css'),src('edit.css')].join('\n')))
  .replace('__SWITCH__','""')
- .replace('/* multilingual lookup */',()=>src('search-engine.js'))
+ .replace('/* multilingual lookup */',()=>src('search-engine.js').replace('__ENGLISH_FALLBACK__',()=>JSON.stringify(english)))
 const final=lines.slice(0,3).join('\n')+'\nconst release={version:'+JSON.stringify(version)+',localZip:"mafumafu-songbook-local-'+platform+'.zip" ,topics:[],archive:false};\n'+code+'\n});\n'
 new Function(final);new Function(src('common.js'))
 fs.writeFileSync(out+'/songbook.js',final)

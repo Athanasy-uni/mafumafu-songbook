@@ -6,7 +6,9 @@
 
 **Always credit the original lyricists when using lyrics, including excerpts.**
 
-An unofficial, offline catalogue of **281 tracks** by or featuring まふまふ (Mafumafu), including songs written for other artists. Of the **120 tracks** with Japanese lyrics, 82 use original texts shared by まふまふ on Dropbox (74) and piapro (8). The other 38 use transcriptions checked against YouTube video descriptions. The remaining **161 tracks** have catalogue entries only.
+This unofficial offline songbook includes metadata for **281 songs** with lyrics written or co-written by まふまふ (Mafumafu), including songs for other artists. Each entry lists available vocal, songwriting and arrangement credits, release details and video links.
+
+**120 songs** include full Japanese lyrics. The remaining **161 songs** have metadata only. Of the 120 lyric texts, 82 come from Mafumafu’s original posts on Dropbox (74) and piapro (8). The other 38 were checked against YouTube video descriptions.
 
 [Browse the lyrics](data/lyrics) · [Lyric sources](data/lyric-sources.csv) · [Explore the catalogue](data/catalog.json) · [Terms of use](TERMS.txt)
 
@@ -24,9 +26,9 @@ Search for `花火`, expand the results under `夢花火` and select a line to j
 
 - **Browse the catalogue.** Search by title, artist or writing credit. Filter by year, project or album, and open links to YouTube, Niconico and bilibili where available.
 - **Find a song from a few words.** With **Split words** on, enter terms separated by spaces. All terms must appear in the same song, even if they occur on different lines. Turn it off to search for a single phrase.
-- **Search across scripts and languages.** **Readings** accepts kana, romaji and mixed spellings such as `夢はなび` for `夢花火`. **Multilingual** recognises selected Chinese terms, artist aliases and original spellings of loanwords. You can combine both modes with Japanese text in one query.
+- **Search across scripts and languages.** **Readings** accepts kana, romaji and mixed spellings such as `夢はなび` for `夢花火`. **Multilingual** recognises common Chinese and English words and phrases such as `I miss you` for `会いたい`, artist aliases and original spellings of loanwords. You can combine both modes with Japanese text in one query.
 - **Jump to a lyric.** Select a song title to read from the beginning, or expand the results for several songs and select a line to jump straight to it. The reader highlights the search terms on that line.
-- **Adjust the reader.** Switch between Japanese, Simplified Chinese and English, choose a light or dark theme, resize the text and show or hide line numbers.
+- **Adjust the reader.** Switch between Japanese, Simplified Chinese and English. Follow your system’s appearance or choose a light or dark theme. Turn tooltips on or off in Info. Reloading the tab keeps your reading position, text size and stanza numbers.
 - **Manage your local collection.** Import TXT or LRC files or paste lyrics directly. To edit credits, lyrics or video links, open **Info → Data maintenance → Enable editing**. Saving creates a backup and updates the search index.
 - **Export your work.** Save the current lyrics as TXT, export the catalogue as JSON or download the entire songbook as a ZIP file.
 

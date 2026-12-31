@@ -23,7 +23,7 @@
 :root:lang(en){--source-serif:"Songbook Latin","Songbook Mincho"}
 :root:lang(en) body{--serif:"Songbook Latin",var(--original-serif)}
 body{caret-color:var(--blue);font-variant-numeric:tabular-nums;font-family:var(--ui-serif),var(--ui-base)}
-.filters,.tagset,.editTags,#hero .meta,#hero .badges,.songLink small,#tools select,
+.filters,#count,.tagset,.editTags,#hero .meta,#hero .badges,.songLink small,#tools select,
 .addrow .row,.edGrid .edField,.edField:has(:is(#editLabel,#editAlias,#editRelease,#editDate)){
  font-family:var(--ui-sans),var(--ui-base)
 }
@@ -74,7 +74,10 @@ html:lang(en) .top h1 span{top:-1px}
 .top .languages:before{content:'';position:absolute;left:-19px;height:17px;border-left:1px solid var(--rule)}
 main{grid-template-columns:clamp(346px,31.5vw,420px) minmax(0,1fr)}
 aside{padding-top:25px}
-.filters{padding-right:var(--gap)}
+aside{min-height:0;overflow:hidden}
+.filters{flex:none;max-height:calc(100% - min(270px,46%));overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;padding-right:var(--gap)}
+#count{flex:none;padding-right:var(--gap)}
+#list{min-height:0}
 .searchrow,#tools select{border:1px solid var(--rule);background-color:var(--field);border-radius:5px}
 .searchrow{min-height:46px;gap:12px;padding-left:13px}
 .searchrow:focus-within,#tools select:focus{background-color:var(--field-focus)}
@@ -103,6 +106,8 @@ select option{background:var(--paper);color:var(--ink)}
 #tags .more{background:none;padding:3px 6px 3px 2px;color:var(--muted);border-color:transparent}
 #tags .more[aria-expanded=true]{color:var(--ink);font-weight:600}
 .album-list{max-height:27vh}
+/* A single filter scroll area when tags and albums compete for height. */
+.filters:has(.other[aria-expanded=true],.searchGuide:not([hidden])) .album-list{max-height:none;overflow:visible}
 .filter{border-block:1px solid var(--rule);padding:4px 0;margin-top:12px;gap:12px}
 .filter select{font-size:13px;background-position:right 6px center;height:32px}
 .filter select:hover,#scope:hover{color:var(--blue)}
@@ -138,6 +143,14 @@ select option{background:var(--paper);color:var(--ink)}
 .lineJump[aria-current="location"] svg{stroke-width:2.4}
 .lineJump[aria-current="location"] mark{color:inherit}
 .lineJump[aria-current="location"] svg,.lineJump:hover svg{opacity:1}
+/* Keyboard target and selected result are independent. Keep the reader frameless. */
+.songLink:focus-visible .songHead b,.lineJump:focus-visible .clue,
+#hero h2:focus-visible,.floating .now:focus-visible,#lyrics mark.exact:focus-visible{
+ text-decoration:underline;text-decoration-color:var(--blue);text-decoration-thickness:1px;text-underline-offset:.22em
+}
+.item[aria-current]>.songLink:focus-visible:not(:has(~ .lineStrip [aria-current])),
+.lineJump[aria-current="location"]:focus-visible::before{box-shadow:inset 3px 0 var(--ink)}
+body:has(article:focus-visible) .lineJump[aria-current="location"]::before{box-shadow:inset 3px 0 var(--edge)}
 .matchToggle{z-index:1;display:flex;align-items:center;justify-content:center;grid-area:1/1;width:calc(100% - 4px);min-height:var(--line-height);padding:0;color:var(--blue);border-radius:3px}
 .matchToggle:is(:hover,:focus-visible){color:var(--ink);background:var(--chosen)}
 .matchToggle[aria-expanded=true] svg{transform:rotate(180deg)}
@@ -204,6 +217,26 @@ article{padding:0 var(--measure) 44px;scrollbar-gutter:auto;overflow-anchor:none
 .actionsPopup{position:absolute;top:55px;right:4%;background:var(--paper);border:1px solid var(--edge);z-index:32;min-width:135px;padding:6px}
 .actionsPopup button{width:100%;display:flex;align-items:center;justify-content:center;padding:10px;font-size:14px;min-height:44px}
 #actions svg{width:20px;height:20px}
+.hideHints .slash{display:none}
+.displayPrefs{border-block:1px solid var(--rule);padding:7px 0;margin-top:16px}
+.displayPrefs label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px;font-size:14px;cursor:pointer}
+.displayPrefs input[type=checkbox]{appearance:none;flex:none;box-sizing:border-box;width:34px;height:19px;margin:0;padding:3px;border:1px solid var(--muted);border-radius:12px;cursor:pointer;background:var(--field)}
+.displayPrefs input:before{content:"";display:block;width:11px;height:11px;background:var(--muted);border-radius:50%}
+.displayPrefs input:checked{background:var(--blue);border-color:var(--blue)}
+.displayPrefs input:checked:before{background:var(--paper);transform:translateX(15px)}
+aside{position:relative}
+.listTop:not([hidden]){
+ position:absolute;z-index:2;left:6px;bottom:max(14px,env(safe-area-inset-bottom));
+ display:grid;place-items:center;width:36px;height:36px;border-radius:50%;
+ color:var(--blue);background:var(--paper);border:1px solid var(--edge);
+ box-shadow:0 2px 9px #192d4b12
+}
+/* Align to the outer edge of the centered, 92%-wide list layout. */
+@media(min-width:821px){
+ .listTop:not([hidden]){position:fixed;left:max(3px,4vw - 42px,50vw - 722px)}
+}
+.listTop:hover{border-color:var(--blue);background:var(--wash)}
+@media(pointer:coarse){.listTop:not([hidden]){width:44px;height:44px;left:2px}}
 .shortcuts{margin-top:12px;color:var(--dim);font-size:13px}
 .modeHint{position:fixed;right:clamp(16px,4vw,60px);bottom:max(22px,env(safe-area-inset-bottom));z-index:70;pointer-events:none;color:var(--blue);font:14px/1.6 var(--songti)}
 .modeHint:not(:empty){padding:5px 12px;background:var(--paper);border:1px solid var(--rule);border-radius:4px}
@@ -216,7 +249,7 @@ article{padding:0 var(--measure) 44px;scrollbar-gutter:auto;overflow-anchor:none
  aside{padding-top:16px}
  article{padding:10px 0 78px}
  #list{padding-right:0;padding-bottom:72px}
- .filters{padding-right:0}
+ #count{padding-right:0}
  #hero{padding:10px 0 14px}
  #hero h2{font-size:27px}
  #hero .roles{gap:5px 14px}
@@ -225,7 +258,6 @@ article{padding:0 var(--measure) 44px;scrollbar-gutter:auto;overflow-anchor:none
  #hero .badges{margin-top:6px}
  #hero .badges button,.ed .release-list>button{padding:5px 8px}
  .album-list{max-height:34dvh}
- .filters:has(.albums[aria-expanded=true]) :is(.filter,#criteria,#tags>[data-tag]:not([aria-pressed=true])){display:none}
  .titleLine{gap:8px}
  .titleLine .idnum{margin-top:3px}.titleLine .latinTitle+.idnum{margin-top:5px}
  .titleLine .idnum,.idnum time{font-size:11px}
@@ -303,15 +335,16 @@ body::after,.titlePaper::after{
  background:#d4d2dc url("./data/images/paper.png") center 42% / clamp(420px,60vw,768px) auto repeat;
  background-blend-mode:luminosity;
  mix-blend-mode:multiply;
- opacity:.25
+ opacity:.20
 }
-:root.dark :is(body,.titlePaper)::after{background-color:#d4d4d6;mix-blend-mode:color-dodge;opacity:.10}
+:root.dark :is(body,.titlePaper)::after{background-color:#d4d4d6;filter:contrast(.84) brightness(1.04);mix-blend-mode:color-dodge;opacity:.10}
 
 /* Platform links first, followed by albums and other filters. */
 #hero .release-body{width:100%;display:grid;grid-template-columns:minmax(0,1fr);row-gap:8px}
 #hero .ed .postRow{width:100%;align-items:center}
 #hero .ed .release-list{align-items:center;gap:6px 7px}
-#hero .ed .release-list>div{padding:3px 8px}
+#hero .ed .release-list>div{padding:3px 8px;color:var(--dim)}
+#hero .ed .release-list>div .post-link{color:var(--blue)}
 @media(max-width:820px){#hero .ed .release-list>div{padding-inline:9px}}
 #hero .ed,#hero .ed button,#hero .badges button{letter-spacing:normal}
 #hero .ed+.badges{margin-top:8px}
@@ -370,9 +403,7 @@ article.blank #tools:empty{display:none}
  .filter select{height:44px}
 }
 @media(max-width:820px){
- .filters{flex:none;max-height:calc(100% - min(138px,40%));overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:2px}
- aside{min-height:0;overflow:hidden}
- #list{min-height:0}
+ .filters{max-height:calc(100% - min(290px,46%));padding:2px}
  #tags button.activeFilter{display:inline-flex;gap:6px;align-items:center;color:var(--ink);background-color:var(--chosen)}
  .actionsPopup #info svg{display:none}
  .top .actionsPopup #info{width:100%;font-size:14px}
@@ -389,7 +420,7 @@ article.blank #tools:empty{display:none}
  #hero .titleLine:has(.phraseTitle){flex-direction:column;align-items:flex-start;gap:5px}
  #hero .titleLine:has(.phraseTitle) .idnum{flex-direction:row;gap:12px;margin-top:0}
 }
-@media(max-width:820px) and (max-height:710px){
+@media(max-width:820px),(max-height:800px){
  .filters .album-list{max-height:none;overflow:visible}
 }
 /* Search preferences sit between the field and catalogue filters. */
@@ -405,12 +436,16 @@ article.blank #tools:empty{display:none}
 .guideToggle span{border:1px solid currentColor;border-radius:100%;font:13px/16px var(--songti);width:18px;height:18px;text-align:center}
 .guideToggle[aria-expanded=true],.guideToggle:hover{color:var(--blue);background:var(--hover);text-decoration:none}
 #searchGuide,#about,#about footer strong,#terms,#terms-copy :is(h2,h3){font-family:var(--songti)}
-#about{width:min(550px,94vw);line-height:1.65;overflow-wrap:anywhere}
+#about{overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;width:min(550px,94vw);line-height:1.65;overflow-wrap:anywhere}
 #about .aboutHead,.legalLinks,#about .official,#officialSources{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 18px}
 #about .aboutHead{justify-content:space-between;align-items:center}
 #about .aboutHead h2{margin:0;font-size:22px;font-weight:600;letter-spacing:.02em}
 #about .aboutHead button,#about .updated,#about footer p{margin:0;font-size:13px;color:var(--dim)}
+#about .credits{margin-top:12px;padding-top:12px;border-top:1px solid var(--rule)}
+#about .scopeNote p{margin:6px 0}
+#aboutCount{color:var(--dim)}
 #about footer p span{display:inline-block}
+#about .scopeNote{font-size:14px;line-height:1.75;text-wrap:pretty}
 #about .rules{display:grid;grid-template-columns:auto 1fr;gap:9px 18px;margin:16px 0 10px;padding-top:15px;word-break:normal;font-size:14px;line-height:1.75}
 #about dt{font-weight:600}
 #about dd{margin:0;color:var(--ink);text-wrap:balance}
@@ -437,7 +472,10 @@ html:lang(zh) :is(#it,#et,#deleteHeading,#editor .editContent h3){font-family:va
  #about .aboutHead h2{font-size:19px}
 }
 .searchGuide{font-size:13px;line-height:1.7;color:var(--muted);padding:4px 4px 10px;border-bottom:1px solid var(--rule);margin-bottom:10px}
-.searchGuide p+p{margin-top:6px}
+.searchGuide p+p{margin-top:4px}
+.searchGuide summary{cursor:pointer;color:var(--blue);padding:5px 0 2px;width:fit-content}
+.searchGuide details{margin-top:3px}
+.searchGuide details[open] summary{margin-bottom:4px}
 #tags{margin-top:6px}
 .songHead time{white-space:nowrap}
 @media(max-width:820px),(pointer:coarse){

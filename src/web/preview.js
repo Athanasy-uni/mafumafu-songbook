@@ -3,7 +3,7 @@ const narrow=matchMedia('(max-width:820px)'),compact=matchMedia('(max-width:760p
 const previewStyle=el('style'),switchStyle=el('style');
 const msg=(zh,ja,en)=>lang==='ja'?ja:lang==='en'?en:zh;
 let refined=true,activeMark=null,spot=-1,linked=null,manualDraft=false,showLines=false;
-const glyphs={prev:'M15.5 5 8.5 12l7 7',next:'M8.5 5l7 7-7 7',up:'m5 15.5 7-7 7 7',down:'m5 8.5 7 7 7-7',external:'M6 18 18 6M7 6h11v11',more:'M4 12h1m6.5 0h1m6.5 0h1',download:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',close:'M6 6l12 12M6 18 18 6',line:'M3 5h1m5 0h12M3 12h1m5 0h12M3 19h1m5 0h12',back:'M4 12h16M11 5l-7 7 7 7',plus:'M12 5v14M5 12h14',minus:'M5 12h14',mark:'M5 3h14v18l-7-5-7 5z'};
+const glyphs={top:'M5 4h14M6 13l6-6 6 6M12 7v13',prev:'M15.5 5 8.5 12l7 7',next:'M8.5 5l7 7-7 7',up:'m5 15.5 7-7 7 7',down:'m5 8.5 7 7 7-7',external:'M6 18 18 6M7 6h11v11',more:'M4 12h1m6.5 0h1m6.5 0h1',download:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',close:'M6 6l12 12M6 18 18 6',line:'M3 5h1m5 0h12M3 12h1m5 0h12M3 19h1m5 0h12',back:'M4 12h16M11 5l-7 7 7 7',plus:'M12 5v14M5 12h14',minus:'M5 12h14',mark:'M5 3h14v18l-7-5-7 5z'};
 function icon(name,n=16){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');
  for(const [k,v] of Object.entries({viewBox:'0 0 24 24',width:n,height:n,fill:'none',stroke:'currentColor','stroke-width':name==='more'?3:1.65,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(k,v);
@@ -64,18 +64,49 @@ function labelSearch(){
  splitLabel.parentNode.title=msg('按空格分词，同一首歌须包含每个词。关闭后按整段搜索。','空白で区切った語をすべて含む曲を検索します。オフで入力全体をひとつのフレーズとして検索します。','Match every space-separated word in the same song. Turn off to search as one phrase.');
  optionName(crossCheck,crossLabel,msg('多语检索','多言語','Multilingual'),msg('多语','多言語','Multi'));
  optionName(readingCheck,readingLabel,msg('读音检索','読み検索','Readings'),msg('读音','読み','Readings'));
- crossLabel.parentNode.title=msg('按简繁汉字、中文释义、歌手别名和外来词原拼检索。','漢字の異体字、中国語訳、歌い手の別名、外来語の原綴りで検索します。','Search by Chinese variants, translations, artist aliases and original loanword spellings.');
+ crossLabel.parentNode.title=msg('支持简繁汉字、中英文常用词句、歌手别名和外来词原拼。','異体字、中国語・英語の語句、歌い手の別名、外来語の原綴りで検索できます。','Search by common English or Chinese phrases, Chinese character variants, artist aliases and loanword spellings.');
  readingLabel.parentNode.title=msg('可用假名、罗马字或汉字与假名混写。关闭后区分平假名和片假名。','かな、ローマ字、漢字とかなの混ぜ書きに対応。オフではひらがなとカタカナを区別します。','Search by kana, romaji or a mix of kanji and kana. Turn off to distinguish hiragana from katakana.');
  for(const [key,control] of searchKeys)control.parentNode.title+=' ('+key+')';
  guideToggle.title=msg('搜索用法与快捷键','検索のヒントとショートカット','Search tips and shortcuts');guideToggle.setAttribute('aria-label',guideToggle.title);
+ const shortcuts=el('details');
+ shortcuts.open=!!searchGuide.querySelector('details[open]');
+ shortcuts.append(el('summary','',msg('键盘快捷键','キーボードショートカット','Keyboard shortcuts')),...shortcutHints());
  searchGuide.replaceChildren(...[
-  msg('空格分词，同一首歌须包含每个词。关闭后整段搜索。','空白で区切った語をすべて含む曲を探します。オフなら全体をひとつのフレーズとして検索します。','Match every word in the same song. Turn off Split words to search as one phrase.'),
-  msg('多语检索支持中文、歌手别名和外来词原拼。','多言語では中国語、歌い手の別名、外来語の原綴りで検索できます。','Multilingual supports Chinese, artist aliases and original loanword spellings.'),
-  msg('读音检索支持假名、罗马字和「夢はなび」这样的混写。关闭后区分平假名和片假名。','読み検索では、かな、ローマ字、「夢はなび」のような混ぜ書きが使えます。オフではひらがなとカタカナを区別します。','Use Readings for kana, romaji or mixed spellings like 夢はなび. Turn it off to distinguish hiragana from katakana.'),
-  msg('组合示例「花火 きみ yume 夏天」。','組み合わせの例「花火 きみ yume 夏天」。','Try “花火 きみ yume 夏天” together.')
- ].map(t=>el('p','',t)),...shortcutHints());
+  msg('分词　花火 きみ yume 夏天，四个词在同一首歌里。关闭后搜索整句。','分割　花火 きみ yume 夏天 の全語を含む曲を検索。オフでフレーズ検索。','Split words　花火 きみ yume 夏天 finds all four in one song. Turn off for an exact phrase.'),
+  msg('多语　用「想见你」或 I miss you 搜「会いたい」。','多言語　想见你 や I miss you で「会いたい」を検索。','Multilingual　Try I miss you or 想见你 for 会いたい.'),
+  msg('读音　用 はなび 或 hanabi 搜「花火」。','読み　はなび や hanabi で「花火」を検索。','Readings　Try はなび or hanabi for 花火.')
+ ].map(t=>el('p','',t)),shortcuts);
 }
 const help=el('div','shortcuts');$('#about .aboutHelp').append(help);
+const preferences=el('div','displayPrefs');
+function preference(id,change){
+ const row=el('label'),control=el('input'),caption=el('span');
+ control.id=id;control.type='checkbox';control.setAttribute('role','switch');
+ control.onchange=()=>change(control.checked);
+ row.append(caption,control);preferences.append(row);
+ return {control,caption}
+}
+const follow=preference('followSystem',checked=>display.set({
+ mode:checked?'system':document.documentElement.classList.contains('dark')?'dark':'light'
+}));
+const tips=preference('showHints',hints=>display.set({hints}));
+$('#about .aboutHelp').before(preferences);
+function showPreferences(){
+ follow.control.checked=display.auto;
+ tips.control.checked=display.hints;
+ labelTone()
+}
+window.addEventListener('mf-display',showPreferences);
+showPreferences();
+
+// Keep the result count and reset action in view when filters scroll.
+list.before($('#count'));
+const listTop=el('button','listTop');
+listTop.type='button';listTop.append(icon('top',19));listTop.hidden=true;
+list.after(listTop);
+function updateListTop(){listTop.hidden=list.scrollTop<1}
+list.addEventListener('scroll',updateListTop,{passive:true});
+listTop.onclick=()=>list.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
 const infoLabel=el('span','infoLabel');$('#info').append(infoLabel);
 for(const [trigger,id] of [['add','importer'],['save','exporter'],['info','about']]){
  const opener=$('#'+trigger);
@@ -115,6 +146,20 @@ function setHeader(){
  document.body.classList.toggle('newLook',refined)
 }
 function updateLabels(){
+ $('#aboutHeading').textContent='Mafumafu Songbook';
+ $('#aboutSummary').textContent=msg(
+  '在这里可以离线阅读日文歌词、查看创作署名和投稿链接。支持多语检索和读音检索，也可以按年份、专辑或演唱企划筛选。',
+  '日本語の歌詞やクレジット、投稿先をオフラインで確認できる歌詞集です。多言語検索や読み検索のほか、公開年・アルバム・ユニットでの絞り込みができます。',
+  'Browse Japanese lyrics, credits and video links offline. Search in multiple languages or by pronunciation, and filter by year, album or group.'
+ );
+ $('#aboutScope').textContent=msg(
+  '收录まふまふ独立作词或与他人共同作词的歌曲，包括由其他歌手演唱的作品。',
+  'まふまふが単独または共同で作詞した楽曲を収録しています。他の歌い手やアーティストが歌う曲も含みます。',
+  'The collection covers songs whose lyrics Mafumafu wrote or co-wrote, including songs performed by other artists.'
+ );
+ follow.caption.textContent=msg('昼夜跟随系统','システムの外観に合わせる','Follow system appearance');
+ tips.caption.textContent=msg('显示指引标签','ツールチップを表示','Show tooltips');
+ listTop.setAttribute('aria-label',msg('回到曲目列表顶部','曲目一覧の先頭へ','Back to top of song list'));
  labelSearch();
  maintenanceLabels();
  more.title=msg('更多操作','その他の操作','More options');more.setAttribute('aria-label',more.title);
@@ -219,9 +264,9 @@ function refreshSearch(keepSong=false){
  updateBar()
 }
 function resetSearch(){
- active.clear();panel='';
+ active.clear();openPanels.clear();
  for(const id of ['scope','year','status'])$('#'+id).selectedIndex=0;
- refreshSearch(true);input.focus({preventScroll:true})
+ refreshSearch(true);input.focus()
 }
 function formatRow(row,x,name,title,q,scope){
  const year=x.date.slice(0,4),sub=name.querySelector('small');
@@ -698,8 +743,42 @@ function promptConfirm(){
 }
 for(const n of [$('#title'),$('#paste')])n.addEventListener('input',()=>{
  if(!refined||!manualDraft)return;
- $('#commit').disabled=true;draft=[];$('#preview').replaceChildren();$('#notice').textContent=msg('内容已改动，请重新预览。','内容を変更しました。もう一度確認してください。','Text changed. Preview again.')
+ $('#commit').disabled=true;$('#preview').replaceChildren();$('#notice').textContent=msg('内容已改动，请重新预览。','内容を変更しました。もう一度確認してください。','Text changed. Preview again.')
 });
+// Keep a character offset, not a copy of the lyrics. Marks can split a line
+// into multiple text nodes, and its wrap points can change across a reload.
+function readingAnchor(saved){
+ if(!article.clientHeight||!lyricsBox.clientHeight)return;
+ if(saved&&(!Number.isInteger(saved.offset)||saved.offset<0||!Number.isFinite(saved.delta)))return;
+ const top=article.getBoundingClientRect().top+floating.offsetHeight;
+ const nodes=document.createTreeWalker(lyricsBox,NodeFilter.SHOW_TEXT);
+ const range=document.createRange();
+ function rect(node,i){
+  range.setStart(node,i);range.setEnd(node,i+1);
+  return range.getBoundingClientRect()
+ }
+ let offset=0;
+ for(let node;node=nodes.nextNode();offset+=node.length){
+  if(!node.length)continue;
+  if(saved){
+   const i=saved.offset-offset;
+   if(i>=node.length)continue;
+   article.scrollTop+=rect(node,i).top-top-saved.delta;
+   return
+  }
+  if(rect(node,node.length-1).top<top)continue;
+  let lo=0,hi=node.length-1;
+  while(lo<hi){
+   const mid=(lo+hi)>>1;
+   if(rect(node,mid).top<top)lo=mid+1;else hi=mid
+  }
+  while(lo<node.length&&/\s/.test(node.data[lo]))lo++;
+  if(lo===node.length)continue;
+  const delta=rect(node,lo).top-top;
+  if(delta<article.clientHeight-floating.offsetHeight)return {offset:offset+lo,delta};
+  break
+ }
+}
 function restoreView(){
  if(!refined)return;
  let state;
@@ -719,12 +798,22 @@ function restoreView(){
   }
   lookup.prepare(input.value,searchOptions());syncExpansion(lookup.signature);
   for(const id of state.expanded||[])expandedSongs.add(id);
-  panel=state.panel||'';
+  for(const id of state.panels??[state.panel]){
+   if(id==='albums'||id==='other')openPanels.add(id)
+  }
   for(const [id,value] of Object.entries(state.filters))$('#'+id).value=value;
   document.body.classList.toggle('read',state.read&&state.id!=null);
+  showLines=state.showLines===true;
+  if(state.fontSize>=14&&state.fontSize<=31){
+   size=state.fontSize;lyricsBox.style.setProperty('--text',size+'px')
+  }
   draw(state.version);
   if(state.hit>=0)selectHit(state.hit);
-  if(state.landed!==false&&activeMark)positionMatch(activeMark);else article.scrollTop=state.scroll;
+  if(state.landed!==false&&activeMark)positionMatch(activeMark);
+  else{
+   article.scrollTop=state.scroll;
+   if(state.anchor)readingAnchor(state.anchor)
+  }
   list.scrollTop=state.list;
   if(state.hit>=0&&(!narrow.matches||!state.read))revealCurrent();
   updateBar()
@@ -733,7 +822,10 @@ function restoreView(){
 window.addEventListener('pagehide',()=>{
  if(!refined)return;
  const filters={};for(const id of ['scope','year','status','sort'])filters[id]=$('#'+id).value;
- const state={id:current,search:searchOptions(),expanded:[...expandedSongs],panel,version:v,q:input.value,filters,tags:[...active],scroll:article.scrollTop,list:list.scrollTop,read:document.body.classList.contains('read'),hit:spot,landed:atMatch()};
+ const state={id:current,search:searchOptions(),expanded:[...expandedSongs],panels:[...openPanels],version:v,q:input.value,filters,tags:[...active],scroll:article.scrollTop,list:list.scrollTop,read:document.body.classList.contains('read'),hit:spot,landed:atMatch()};
+ state.showLines=showLines;
+ state.fontSize=parseFloat(lyricsBox.style.getPropertyValue('--text'))||null;
+ if(!state.landed&&floating.classList.contains('visible'))state.anchor=readingAnchor();
  try{sessionStorage.setItem('mf.preview.position',JSON.stringify({reader:state,url:location.href}))}catch{}
 });
 

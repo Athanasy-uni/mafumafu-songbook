@@ -3,11 +3,36 @@
 'use strict';
 // The reader loads this script in the head before painting the fallback index.
 const startingReader=document.currentScript?.hasAttribute('data-reader-start');
-if(startingReader){
- const root=document.documentElement;
- try{root.classList.toggle('dark',localStorage.getItem('mf.lyric.theme')==='dark')}catch{}
- if(location.protocol!=='file:')root.dataset.readerLoading='';
+function readerSettings(){
+ const root=document.documentElement,system=matchMedia('(prefers-color-scheme: dark)');
+ const key='mf.lyric.display';
+ let mode='system',hints=true;
+ function apply(){
+  root.classList.toggle('dark',mode==='system'?system.matches:mode==='dark');
+  root.classList.toggle('hideHints',!hints);
+  window.dispatchEvent(new Event('mf-display'));
+ }
+ function restore(){
+  try{
+   const saved=JSON.parse(localStorage.getItem(key)||'{}');
+   mode=['dark','light'].includes(saved?.mode)?saved.mode:'system';
+   hints=saved?.hints!==false;
+  }catch{}
+  apply()
+ }
+ function set(next){
+  mode=next.mode??mode;hints=next.hints??hints;
+  try{localStorage.setItem(key,JSON.stringify({mode,hints}))}catch{}
+  apply()
+ }
+ restore();
+ system.addEventListener('change',()=>{if(mode==='system')apply()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)restore()});
+ window.addEventListener('storage',e=>{if(e.key===key||e.key===null)restore()});
+ return {set,get auto(){return mode==='system'},get hints(){return hints}}
 }
+const display=startingReader?readerSettings():null;
+if(startingReader&&location.protocol!=='file:')document.documentElement.dataset.readerLoading='';
 const pages=new Map();
 function bodyOf(text){
  const t=text.replace(/\r\n?/g,'\n').trim();
@@ -94,7 +119,7 @@ const api={
   const canvas=fig.querySelector('canvas[data-ink]');
   if(canvas){canvas.classList.remove('ready');canvas.hidden=true}
  },
- language,rememberLanguage,bodyOf,asset,validate,register(name,start){pages.set(name,start)},
+ display,language,rememberLanguage,bodyOf,asset,validate,register(name,start){pages.set(name,start)},
  mount(css,markup){
   const style=document.createElement('style');style.textContent=css;document.head.append(style);
   document.body.innerHTML=markup;
@@ -111,6 +136,31 @@ const api={
  }
 };
 window.MAFU=api;
+function showReaderFallback(error){
+ const lang=language(),file=location.protocol==='file:';
+ const msg=(zh,ja,en)=>lang==='zh'?zh:lang==='en'?en:ja;
+ const start=document.getElementById('launcher');
+ if(!start)return;
+ document.documentElement.lang=lang==='zh'?'zh-CN':lang;
+ document.title=start.querySelector('h1').textContent=msg('まふまふ　歌词集','まふまふ　歌詞集','Mafumafu Songbook');
+ for(const row of start.querySelectorAll('details>div:not(:has(a))')){
+  row.textContent=row.textContent.replace(/　(?:楽曲情報のみ|未収録)$/,msg('　仅有曲目信息','　楽曲情報のみ','　Track details only'))
+ }
+ start.querySelector('summary').textContent=msg('简易目录','簡易目次','Quick index');
+ const notice=start.querySelector('#notice');
+ notice.textContent=file?
+  msg('请用文件夹里的启动器打开歌词集，启用搜索和编辑。也可以从下方简易目录直接阅读 TXT。','検索や編集にはフォルダ内の起動アプリから歌詞集を開いてください。下の簡易目次からも TXT を読めます。','Use the launcher in this folder to search and edit. You can also open TXT files from the quick index below.'):
+  msg('未能读取完整的歌词数据。请确认「data」文件夹与网页放在一起，再重试或重新打开启动器。仍可从简易目录打开 TXT。','歌詞データを読み込めませんでした。「data」フォルダと HTML が同じ場所にあることを確認し、再試行するか起動アプリを開き直してください。簡易目次から TXT を読めます。','Could not load the songbook. Keep the data folder next to the HTML file, then retry or reopen the launcher. The quick index below still links to TXT files.');
+ if(file)return;
+ const retry=document.createElement('button');
+ retry.textContent=msg('重试','再試行','Retry');
+ retry.style.cssText='font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:4px;padding:2px 16px;margin-bottom:1em;cursor:pointer';
+ retry.onclick=()=>location.reload();
+ const details=document.createElement('details'),summary=document.createElement('summary'),reason=document.createElement('p');
+ summary.textContent=msg('错误详情','エラーの詳細','Error details');
+ reason.textContent=error.message;details.append(summary,reason);
+ notice.after(retry,details)
+}
 window.addEventListener('DOMContentLoaded',async()=>{
  if(document.body.dataset.topic)return;
  const page=document.body.dataset.page,old=[...document.body.childNodes];
@@ -126,7 +176,8 @@ window.addEventListener('DOMContentLoaded',async()=>{
    try{api.motionOnly()}catch(err){document.querySelectorAll('figure').forEach(api.still)}
   }
   const notice=document.getElementById('notice');
-  if(location.protocol!=='file:')notice.textContent=(page==='歌詞集'?'読み込めませんでした。':'读取失败。')+e.message;
+  if(page==='歌詞集')showReaderFallback(e);
+  else if(location.protocol!=='file:')notice.textContent='读取失败。'+e.message;
  }finally{
   if(startingReader)delete document.documentElement.dataset.readerLoading;
  }
@@ -138,12 +189,71 @@ window.addEventListener('DOMContentLoaded',async()=>{
 (()=>{
 'use strict';
 const select='a[href],.post-toggle,.song-title,.sidenote,.reference,.extras [data-context],.extras [data-sources]';
+// Resolve at hover time so changing language, expanding panels and replacing
+// search results never leave an outdated action attached to a control.
+function readerHint(a,msg){
+ const pressed=a.getAttribute('aria-pressed')==='true',expanded=a.getAttribute('aria-expanded')==='true';
+ switch(a.matches('.languages')?'language':a.id){
+ case 'save':return msg('导出整本歌词集或单独保存 JSON 数据。','歌詞集一式または曲データだけを書き出します。','Export the songbook or just the JSON data.');
+ case 'add':return msg('导入 TXT、LRC 文件，或直接输入歌词。','TXT・LRC ファイルを読み込むか、歌詞を直接入力します。','Import TXT or LRC files, or paste lyrics.');
+ case 'language':return msg('切换界面语言，歌词保留原文。','画面の言語を変更します。歌詞は原文のままです。','Change the interface language. Lyrics stay in the original language.');
+ case 'tone':{
+  const dark=document.documentElement.classList.contains('dark');
+  const next=dark?msg('切换到白天模式','昼モードに切り替えます','Switch to day mode'):msg('切换到夜间模式','夜モードに切り替えます','Switch to night mode');
+  return MAFU.display.auto?next+msg('，并暂停跟随系统。','。システムとの連動は解除されます。',' and stop following the system.'):next
+ }
+ case 'info':return msg('查看显示设置、快捷键和使用条款（I）','表示設定・ショートカット・利用条件を確認（I）','Display settings, shortcuts and terms (I)');
+ case 'scope':return msg('选择要搜索的内容，如歌名、歌词或作词人。','曲名・歌詞・作詞者など、検索する項目を選びます。','Choose where to search, such as titles, lyrics or lyricists.');
+ case 'year':return msg('按歌曲首次公开的年份筛选。','曲の初公開年で絞り込みます。','Filter by the year a song was first released.');
+ case 'status':return msg('查找已有歌词、缺少歌词、待核对或有多个版本的歌曲。','歌詞の有無、要確認、別稿の有無で絞り込みます。','Filter by lyrics availability, review status or alternate versions.');
+ case 'sort':return msg('按曲号、公开日期或歌名排序。','曲番号・公開日・曲名で並べ替えます。','Sort by song number, release date or title.');
+ case 'reset':return msg('清除筛选条件，保留搜索词和排序。','検索語と並び順を残して、絞り込みを解除します。','Clear filters without changing the search text or sort order.');
+ case 'back':return msg('返回搜索和曲目列表（Esc）','曲目と検索に戻る（Esc）','Back to search and the song list (Esc)');
+ case 'prev':return msg('打开列表中的上一首（←）','一覧の前の曲を開く（←）','Previous song in the list (←)');
+ case 'next':return msg('打开列表中的下一首（→）','一覧の次の曲を開く（→）','Next song in the list (→)');
+ case 'zip':return msg('保存歌词集和检索索引，不含历史备份。','歌詞集と検索索引を保存します。過去のバックアップは含みません。','Save the songbook and search index without older backups.');
+ case 'dbSave':return msg('仅保存歌词和曲目信息，不含网页和索引。','歌詞と曲情報だけを保存します。画面や索引は含みません。','Save lyrics and song details without the interface or index.');
+ case 'drop':return msg('选择一个或多个 TXT、LRC 文件。','TXT・LRC ファイルを選びます。複数選択もできます。','Choose one or more TXT or LRC files.');
+ case 'review':return msg('预览待添加的歌词和曲目信息。','追加する歌詞と曲情報を確認します。','Preview lyrics and song details before adding them.');
+ case 'commit':return msg('将勾选的歌曲写入本地歌词集并更新索引。','選んだ曲を保存し、検索索引を更新します。','Save the selected songs locally and update the search index.');
+ case 'editVersion':return msg('选择要修改的歌词版本。','編集する歌詞の版を選びます。','Choose which version of the lyrics to edit.');
+ case 'saveSong':return msg('同步更新本地数据、歌词文件和检索索引。','曲データ・歌詞ファイル・検索索引を更新します。','Update local song data, lyrics files and the search index.');
+ }
+ if(a.matches('.query-field')&&!a.contains(document.activeElement))return msg('按 / 开始搜索。','/ キーで検索欄に移動します。','Press / to focus the search field.');
+ if(a.matches('.listTop'))return a.getAttribute('aria-label');
+ if(a.matches('#tags .albums'))return expanded?msg('收起专辑列表，保留已选专辑。','選択を残してアルバム一覧を閉じます。','Collapse albums and keep the selection.'):msg('展开专辑列表，按收录专辑筛选。','アルバム一覧を開いて収録作品で絞り込みます。','Show albums to filter songs by release.');
+ if(a.matches('#tags .other'))return expanded?msg('收起更多标签，保留已选标签。','選択を残してタグ一覧を閉じます。','Collapse tags and keep the selection.'):msg('展开更多筛选标签。','ほかの絞り込みタグを表示します。','Show more filter tags.');
+ if(a.matches('#tags [data-tag],#hero button[aria-pressed]')){
+  if(pressed)return msg('取消这项筛选。','この絞り込みを解除します。','Remove this filter.');
+  if(a.hasAttribute('title'))return ''; // Keep the review note and album descriptions.
+  return a.closest('.album-list')?msg('只看收录在这张专辑里的歌曲。','このアルバムの収録曲に絞り込みます。','Show songs on this album.'):msg('只看带有此标签的歌曲。多选时须同时符合。','このタグで絞り込みます。複数選ぶとすべてに合う曲を表示します。','Filter by this tag. Songs must match all selected tags.')
+ }
+ if(a.matches('#tools select'))return msg('切换这首歌的歌词版本。','この曲の歌詞の版を切り替えます。','Switch between versions of these lyrics.');
+ if(a.matches('.lineBtn'))return pressed?msg('隐藏段首行号。','段落の行番号を非表示にします。','Hide stanza line numbers.'):msg('在每段首行显示行号。','各段落の先頭に行番号を表示します。','Show the line number at the start of each stanza.');
+ if(a.matches('#tools .textbtn'))return msg('为这首歌补充歌词。','この曲に歌詞を追加します。','Add lyrics to this song.');
+ if(a.matches('[data-mit]'))return msg('查看代码的 MIT 许可证。','コードの MIT ライセンスを確認します。','Read the MIT license for the code.');
+ if(a.matches('[data-terms]'))return msg('阅读完整使用条款。','利用条件の全文を読みます。','Read the full terms of use.');
+ if(a.matches('[data-close]'))return msg('关闭此窗口（Esc）','この画面を閉じる（Esc）','Close this dialog (Esc)');
+ if(a.matches('.displayPrefs label')){
+  if(a.querySelector('#followSystem'))return MAFU.display.auto?msg('固定当前昼夜模式。','現在の配色に固定します。','Keep the current day or night mode.'):msg('系统外观变化时自动切换昼夜。','システムの外観に合わせて昼夜を切り替えます。','Switch modes when the system appearance changes.');
+  return msg('关闭后，悬停时不再显示这些提示。','オフにすると、ポインターを重ねても説明を表示しません。','Turn off to hide these tips when hovering.')
+ }
+ if(a.matches('#maintenance summary'))return a.parentElement.open?msg('收起数据维护选项。','管理項目を閉じます。','Collapse data maintenance.'):msg('查看本地编辑选项。展开后仍需确认才能编辑。','管理項目を開きます。編集には別途確認が必要です。','Show local editing options. Editing still requires confirmation.');
+ if(a.matches('#maintenance label'))return msg('仅允许当前标签页进入编辑模式。','このタブだけで編集を許可します。','Allow editing in this tab only.');
+ if(a.matches('#manual summary'))return msg('展开或收起歌名和歌词输入框。','曲名と歌詞の入力欄を開閉します。','Show or hide the title and lyrics fields.');
+ if(a.matches('.editTags button'))return pressed?msg('从这首歌移除标签。','この曲からタグを外します。','Remove this tag from the song.'):msg('给这首歌添加标签。','この曲にタグを付けます。','Add this tag to the song.');
+ if(a.matches('.edCheckbox'))return msg('标记歌词中有待核对的听写内容。','聞き取りに確認が必要な曲として記録します。','Flag this transcription for review.');
+ if(a.matches('#editor select'))return msg('选择投稿平台。','投稿先を選びます。','Choose the video platform.');
+ if(a.matches('summary'))return a.parentElement.open?msg('收起详情。','詳細を閉じます。','Hide details.'):msg('展开详情。','詳細を表示します。','Show details.');
+ return ''
+}
 function describe(a){
  const lang=document.documentElement.lang;
  const msg=(zh,ja,en)=>lang==='ja'?ja:lang==='en'?en:zh;
+ if(MAFU.display&&!a.matches(select))return readerHint(a,msg);
  const href=a.getAttribute('href')||'';
  // Leave chapter navigation and in-page anchors unobstructed.
- if(a.closest('#terms-copy,#officialSources'))return a.title;
+ if(a.closest('#terms-copy,#officialSources'))return msg('在新标签页打开まふまふ的官方页面','まふまふの公式ページを新しいタブで開きます','Open Mafumafu’s official page in a new tab');
  if(a.closest('nav.rail')||a.matches('.chapter,.brandmark')||href.startsWith('#'))return '';
  if(a.matches('[data-context]'))return msg('选一个词，查看它附近的明暗词和歌词原句。','語を選び、前後の明暗を表す語と歌詞の原文を確認できます。','Pick a word to see the light and dark terms around it in the lyrics.');
  if(a.matches('[data-sources]'))return '查阅逐曲统计表、原始资料和复核说明。';
@@ -185,23 +295,45 @@ function describe(a){
  if(/\.(csv|json|xlsx|sqlite3|py|md)$/i.test(name))return (/\.py$/.test(name)?'查看分析脚本 ':/\.md$/.test(name)?'查看说明文档 ':'查阅本地数据 ')+name;
  return '';
 }
-let anchor,tip,timer,oldTitle,oldDescription;
+const hoverTargets=MAFU.display?select+',[title],button,select,summary,.languages,.query-field,.displayPrefs label,#maintenance label,.edCheckbox,#drop':select;
+let anchor,tip,timer,oldDescription;
 function clear(){
  clearTimeout(timer);
  if(!anchor)return;
- if(oldTitle!==null)anchor.setAttribute('title',oldTitle);
  if(oldDescription!==null)anchor.setAttribute('aria-describedby',oldDescription);
  else anchor.removeAttribute('aria-describedby');
  tip?.remove();tip=null;anchor=null;
 }
+// Hold the native title until pointer exit, even after the popover closes
+// on click or scroll. Do not overwrite a new title supplied by localization.
+let hovered=null,nativeText='';
+// A toggle can replace its title without the pointer ever leaving it.
+const titleChanges=new MutationObserver(()=>{
+ const text=hovered?.getAttribute('title');
+ if(text){nativeText=text;hovered.setAttribute('title','');clear()}
+});
+function releaseTitle(){
+ titleChanges.disconnect();
+ if(hovered?.getAttribute('title')==='')hovered.setAttribute('title',nativeText);
+ hovered=null;nativeText=''
+}
+function hover(a){
+ if(a!==hovered)releaseTitle();
+ const text=a?.getAttribute('title');
+ if(text){
+  hovered=a;nativeText=text;a.setAttribute('title','');
+  titleChanges.observe(a,{attributes:true,attributeFilter:['title']})
+ }
+ enter(a,false)
+}
+window.addEventListener('mf-display',clear);
 function enter(a,keyboard){
- if(a===anchor)return;
+ if(MAFU.display?.hints===false||a===anchor)return;
  clear();
  if(!a)return;
- const text=describe(a);
+ const text=describe(a)||(a===hovered?nativeText:a.getAttribute('title'));
  if(!text)return;
- anchor=a;oldTitle=a.getAttribute('title');oldDescription=a.getAttribute('aria-describedby');
- a.removeAttribute('title');
+ anchor=a;oldDescription=a.getAttribute('aria-describedby');
  timer=setTimeout(()=>{
   if(!a.isConnected){clear();return}
   const dark=document.documentElement.dataset.tone==='dark'||document.documentElement.classList.contains('dark');
@@ -217,11 +349,14 @@ function enter(a,keyboard){
   tip.style.top=Math.max(8,Math.min(innerHeight-h-8,r.bottom+h+18<=innerHeight?r.bottom+8:r.top-h-8))+'px';
  },keyboard?80:300);
 }
-document.addEventListener('pointerover',e=>{if(e.pointerType!=='touch')enter(e.target.closest(select),false)});
-document.addEventListener('pointerout',e=>{if(anchor&&!anchor.contains(e.relatedTarget))clear()});
+document.addEventListener('pointerover',e=>{if(e.pointerType!=='touch')hover(e.target.closest(hoverTargets))});
+document.addEventListener('pointerout',e=>{
+ if(hovered&&!hovered.contains(e.relatedTarget))releaseTitle();
+ if(anchor&&!anchor.contains(e.relatedTarget))clear()
+});
 document.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))enter(e.target.closest(select),true)});
 for(const event of ['focusout','pointerdown','click','scroll','close'])document.addEventListener(event,clear,true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape')clear()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'||MAFU.display)clear()});
 window.addEventListener('resize',clear);
-window.addEventListener('blur',clear);
+window.addEventListener('blur',()=>{clear();releaseTitle()});
 })();

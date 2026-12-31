@@ -6,23 +6,12 @@ const items=MAFU.songs;
 const input=$('#query'),list=$('#list'),dialog=$('#importer');
 const withReport=!!release.archive;
 if(!withReport)document.querySelector('.archive-jump')?.remove();
-const themeKey='mf.lyric.theme';
+const display=MAFU.display;
 let lang=MAFU.language();
 function labelTone(){
  const dark=document.documentElement.classList.contains('dark');
  $('#tone').textContent=lang==='en'?(dark?'Day':'Night'):(dark?'昼':'夜');
 }
-function setTone(value){
- const dark=value==='dark';
- document.documentElement.classList.toggle('dark',dark);
- labelTone();
-}
-function restoreTone(){
- try{const value=localStorage.getItem(themeKey);if(value==='dark'||value==='light')setTone(value)}catch{}
-}
-restoreTone();
-window.addEventListener('pageshow',restoreTone);
-window.addEventListener('storage',e=>{if(e.key===themeKey)setTone(e.newValue)});
 const key=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/\s+/gu,'');
 const code=i=>String(i).padStart(3,'0');
 const sameText=s=>bodyOf(s).replace(/\s+/gu,'');
@@ -32,7 +21,8 @@ const albumGroups=__ALBUM_GROUPS__,albums=new Set(Object.values(albumGroups).fla
 const roles={artist:'歌',words:'作詞',composer:'作曲',arranger:'編曲'};
 const fields=x=>[x.artist,x.words,x.composer,x.arranger,x.title,x.alias,x.release,...songTags(x),...(x.versions||[]).flatMap(t=>Object.values(t))];
 const allTags=()=>[...new Set([...tagOrder,...items.flatMap(x=>x.tags)])];
-let panel='',current=items[0].id,v=0,tracks=[],draft=[],dirty=false,size=18;
+const openPanels=new Set();
+let current=items[0].id,v=0,tracks=[],draft=[],dirty=false,size=18;
 // Keep one mounted reader. Editing, filters and the open lyric version survive language changes.
 const strings=__READER_LOCALES__;
 // Derive this filter from the live catalogue. Never write a stale status to
@@ -165,16 +155,23 @@ function tagbar(){
   return b
  }
  for(const t of new Set([...allTags(),reviewTag])){
-  if(albums.has(t)?panel!=='albums'&&active.has(t):panel==='other'||primaryTags.includes(t)||active.has(t))out.append(tagButton(t))
+  if(albums.has(t)?!openPanels.has('albums')&&active.has(t):openPanels.has('other')||primaryTags.includes(t)||active.has(t))out.append(tagButton(t))
  }
  for(const [id,title] of [['other','ほか'],['albums','アルバム']]){
-  const open=panel===id,b=el('button','more '+id,tr(title)+(open?' −':' ＋'));
+  const open=openPanels.has(id),b=el('button','more '+id,tr(title)+(open?' −':' ＋'));
   fitTag(b,tr(title)+' ＋');
   b.setAttribute('aria-expanded',String(open));
-  b.onclick=()=>{panel=open?'':id;tagbar();out.querySelector('.'+id).focus({preventScroll:true})};
+  b.onclick=()=>{
+   if(open)openPanels.delete(id);else openPanels.add(id);
+   tagbar();
+   const control=out.querySelector('.'+id);
+   control.focus({preventScroll:true});
+   control.scrollIntoView({block:'nearest'});
+   if(!open&&openPanels.has('albums'))out.querySelector('.album-list button')?.scrollIntoView({block:'nearest'})
+  };
   out.append(b)
  }
- if(panel==='albums'){
+ if(openPanels.has('albums')){
   if(refined)for(const id of ['year','status']){
    const field=$('#'+id);
    if(!field.value)continue;
@@ -424,7 +421,6 @@ function show(version){
   const b=el('button');b.append(refined?lookup.mark(tagName(t),x):highlight(tagName(t),q));b.title=albums.has(t)?tr('このアルバムで絞り込む'):tr('このタグで絞り込む');
   fitTag(b);b.setAttribute('aria-pressed',String(active.has(t)));
   b.onclick=()=>{
-   if(!albums.has(t))panel='';
    toggleTag(t);
    if(refined&&narrow.matches)toList();else document.body.classList.remove('read')
   };return b
@@ -478,10 +474,10 @@ $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
 $('#back').onclick=()=>{if(refined){toList();return}document.body.classList.remove('read');list.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'})};
 $('#tone').onclick=()=>{
  const value=document.documentElement.classList.contains('dark')?'light':'dark';
- setTone(value);try{localStorage.setItem(themeKey,value)}catch{}
+ display.set({mode:value});
 };
 function clear(){
- input.value='';active.clear();panel='';for(const e of document.querySelectorAll('aside select'))e.selectedIndex=0;
+ input.value='';active.clear();openPanels.clear();for(const e of document.querySelectorAll('aside select'))e.selectedIndex=0;
 }
 $('#reset').onclick=()=>{if(refined){resetSearch();return}clear();current=items[0].id;draw()};
 input.oninput=e=>{if(!e.isComposing)refined?refreshSearch():draw()};
@@ -507,17 +503,34 @@ document.addEventListener('keydown',e=>{
  }
  if(refined)readerShortcut(e);
  if(e.key==='Escape'&&$('#hero .post-toggle[aria-expanded=true]')){closeEditions(true);return}
- if(e.key==='Escape'){if(refined){if(panel){panel='';tagbar()}else toList()}else document.body.classList.remove('read')}
+ if(e.key==='Escape'){
+  if(!refined)document.body.classList.remove('read');
+  else if(openPanels.size&&!(narrow.matches&&document.body.classList.contains('read'))){
+   const id=[...openPanels].pop(),fromTags=e.target.closest('#tags');
+   openPanels.delete(id);tagbar();
+   if(fromTags)$('#tags .'+id).focus()
+  }else toList()
+ }
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
   e.preventDefault();step(e.key==='ArrowRight'?1:-1)
  }
 });
-document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{
+ const modal=b.closest('dialog');
+ if(modal!==dialog||discard(dialog))modal.close()
+});
+let initialTitle='';
+function hasManualInput(){
+ return $('#title').value!==initialTitle||!!$('#paste').value
+}
+function hasAddDraft(){
+ return dialog.open&&(draft.length>0||hasManualInput())
+}
 function openAdd(x){
  if(!editKey||saving)return;
  document.querySelector('.noticeBox')?.remove();
  linked=x;manualDraft=false;retryBatch=false;loadSerial++;
- draft=[];$('#manual').open=!!x;$('#files').value='';$('#paste').value='';$('#title').value=x?(refined?x.title:code(x.id)+' '+x.title):'';
+ draft=[];$('#manual').open=!!x;$('#files').value='';$('#paste').value='';initialTitle=$('#title').value=x?(refined?x.title:code(x.id)+' '+x.title):'';
  $('#preview').replaceChildren();$('#commit').disabled=true;$('#notice').textContent='';dialog.showModal()
 }
 $('#add').onclick=()=>openAdd(null);
@@ -582,7 +595,11 @@ function decode(buf){
  if(!s.trim())throw fileIssue('empty');return s;
 }
 let retryBatch=false,loadSerial=0;
+function replacePreview(){
+ return !draft.length||confirm(msg('要替换当前预览吗？未保存的预览修改将丢失。','現在のプレビューを置き換えますか？未保存の変更は失われます。','Replace the current preview? Unsaved preview edits will be lost.'))
+}
 async function load(files){
+ if(!files.length||saving||(!retryBatch&&!replacePreview())){$('#files').value='';return}
  const serial=++loadSerial;
  const next=retryBatch?[...draft]:[],bad=[];
  retryBatch=false;manualDraft=false;$('#commit').disabled=true;
@@ -617,10 +634,27 @@ $('#files').onchange=e=>load(Array.from(e.target.files));
 $('#files').oncancel=()=>{retryBatch=false};
 const drop=$('#drop');drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
 drop.ondragleave=()=>drop.classList.remove('over');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');load(Array.from(e.dataTransfer.files))};
-$('#review').onclick=()=>{loadSerial++;retryBatch=false;manualDraft=true;draft=[candidate($('#title').value,$('#paste').value)];if(refined&&linked&&linked.title===$('#title').value){draft[0].title=linked.title;draft[0].id=linked.id}$('#notice').textContent='';preview()};
+$('#review').onclick=()=>{
+ if(saving||(!manualDraft&&!replacePreview()))return;
+ loadSerial++;retryBatch=false;
+ const name=$('#title').value,entry=candidate(name,$('#paste').value);
+ if(refined&&linked&&linked.title===name){entry.title=name;entry.id=linked.id}
+ if(manualDraft&&draft.length){
+  const previous=draft[0];
+  if(name===previous.sourceTitle){entry.title=previous.title;entry.id=previous.id}
+  Object.assign(previous,{title:entry.title,id:entry.id,text:entry.text})
+ }else draft=[entry];
+ draft[0].sourceTitle=name;manualDraft=true;
+ $('#notice').textContent='';preview()
+};
 function safe(t){return Array.from(t.replace(/[\\/:*?"<>|\x00-\x1f]/g,'＿')).slice(0,54).join('')}
 $('#commit').onclick=async()=>{
  if(!editKey||saving)return;
+ if(!manualDraft&&hasManualInput()&&!confirm(msg(
+  '手动输入的内容不在本次文件预览中。放弃手动输入，只保存已勾选的文件？',
+  '手入力の内容はファイルのプレビューに含まれていません。手入力を破棄し、選択したファイルだけを保存しますか？',
+  'The text you typed is outside this file preview. Discard it and save only the selected files?'
+ )))return;
  const updated=structuredClone(items);
  let last=null,added=0;const skipped=[];
  for(const d of draft){
@@ -666,9 +700,34 @@ async function output(bundle){
  finally{$('#zip').disabled=$('#dbSave').disabled=false}
 }
 document.querySelectorAll('[data-terms],[data-mit]').forEach(b=>b.onclick=openTerms);
+const infoDialog=$('#about');
 function openInfo(){
- const d=$('#about');d.querySelector('.aboutHelp').open=false;d.showModal();d.scrollTop=0
+ infoDialog.querySelector('.aboutHelp').open=false;
+ const total=items.length,withLyrics=items.filter(song=>song.files.length).length,missing=total-withLyrics;
+ $('#aboutCount').textContent=msg(
+  '共 '+total+' 首，其中 '+withLyrics+' 首有歌词，'+missing+' 首仅有曲目信息。',
+  '全 '+total+' 曲のうち、歌詞あり '+withLyrics+' 曲、曲情報のみ '+missing+' 曲。',
+  total+' songs · '+withLyrics+' with lyrics · '+missing+' with song details only'
+ );
+ infoDialog.showModal();
+ $('#aboutHeading').focus({preventScroll:true});
+ infoDialog.scrollTop=0
 }
+// A backdrop click targets the dialog too. Ignore clicks in its padding and
+// drags that begin inside the dialog, including text selection.
+function onBackdrop(e){
+ if(e.target!==infoDialog)return false;
+ const r=infoDialog.getBoundingClientRect();
+ return e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom
+}
+let backdropDown=false;
+infoDialog.addEventListener('pointerdown',e=>{backdropDown=e.button===0&&onBackdrop(e)});
+infoDialog.addEventListener('pointercancel',()=>{backdropDown=false});
+infoDialog.addEventListener('click',e=>{
+ if(backdropDown&&onBackdrop(e))infoDialog.close();
+ backdropDown=false
+});
+infoDialog.addEventListener('close',()=>{backdropDown=false});
 $('#info').onclick=openInfo;
 $('#save').onclick=()=>{$('#confirmDownload')?.remove();$('#saved').textContent='';$('#exporter').showModal()};
 $('#zip').onclick=()=>output(true);$('#dbSave').onclick=()=>output(false);

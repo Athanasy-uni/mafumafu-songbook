@@ -27,7 +27,8 @@ Search for `花火`, expand the results under `夢花火` and select a line to j
 - **Browse the catalogue.** Search by title, artist or writing credit. Filter by year, project or album, and open links to YouTube, Niconico and bilibili where available.
 - **Find a song from a few words.** With **Split words** on, enter terms separated by spaces. All terms must appear in the same song, even if they occur on different lines. Turn it off to search for a single phrase.
 - **Search across scripts and languages.** **Readings** accepts kana, romaji and mixed spellings such as `夢はなび` for `夢花火`. **Multilingual** recognises common Chinese and English words and phrases such as `I miss you` for `会いたい`, artist aliases and original spellings of loanwords. You can combine both modes with Japanese text in one query.
-- **Jump to a lyric.** Select a song title to read from the beginning, or expand the results for several songs and select a line to jump straight to it. The reader highlights the search terms on that line.
+- **Search by base form.** Turn on **Base form** to find inflections and spelling variants. For example, `泣く` also finds `泣いた` and `泣いて`. With **Readings** on, you can also type `naku`. Base form is off by default.
+- **Jump to a lyric.** Select a song title to read from the beginning, or expand the results for several songs and select a line to jump straight to it. The reader highlights matches throughout the lyrics and underlines the selected match.
 - **Adjust the reader.** Switch between Japanese, Simplified Chinese and English. Follow your system’s appearance or choose a light or dark theme. Turn tooltips on or off in Info. Reloading the tab keeps your reading position, text size and stanza numbers.
 - **Manage your local collection.** Import TXT or LRC files or paste lyrics directly. To edit credits, lyrics or video links, open **Info → Data maintenance → Enable editing**. Saving creates a backup and updates the search index.
 - **Export your work.** Save the current lyrics as TXT, export the catalogue as JSON or download the entire songbook as a ZIP file.
@@ -38,6 +39,8 @@ Search for `花火`, expand the results under `夢花火` and select a line to j
 | --- | --- |
 | `/` or `Ctrl+K` / `⌘K` | Focus the search field |
 | `F1`, `F2`, `F3` | Toggle Split words, Multilingual and Readings, respectively |
+| `F4` | Toggle base form search |
+| `T` / `Shift+T` | Scroll to the top of the lyrics or the results without changing songs |
 | `←` / `→` | Open the previous or next song |
 | `J` | Switch `↑` and `↓` between scrolling and jumping to search results within a song |
 | `+` / `−` / `0` | Increase, decrease or reset the text size |

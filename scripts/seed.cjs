@@ -32,3 +32,25 @@ for(const w of Object.keys(idx.readings))assert(corpus.includes(w),'Unused readi
 if(process.argv.includes('--write'))fs.writeFileSync(file,JSON.stringify(lines))
 else assert.deepEqual(JSON.parse(fs.readFileSync(file)),lines)
 console.log(fieldsSeen.size,'fields,',seen.size,'unique lines')
+// The morphology cache may reference titles, aliases and included lyrics only.
+const morphFields=new Set(),morphLines=new Set(),used=new Set()
+for(const song of db)for(const text of [song.title,song.alias,...song.files.map(f=>body(f.text))]){
+ if(!text)continue
+ const key=id(text)
+ morphFields.add(key)
+ for(const line of text.split('\n'))if(line)morphLines.add(id(line))
+ const data=idx.morph.fields[key]||[]
+ assert.equal(data.length%3,0)
+ let last=0
+ for(let i=0;i<data.length;i+=3){
+  const [a,b,n]=data.slice(i,i+3)
+  assert(last<=a&&a<b&&b<=text.length&&idx.morph.entries[n]?.length===6)
+  last=b;used.add(n)
+ }
+}
+for(const k of Object.keys(idx.morph.fields))assert(morphFields.has(k))
+assert.equal(used.size,idx.morph.entries.length)
+const seed=require('../src/launcher/morph-seed.json')
+assert.deepEqual(Object.keys(seed.lines).sort(),[...morphLines].sort())
+for(const k of Object.keys(require('../src/web/inflections.json').context))assert(morphFields.has(k))
+for(const k of Object.keys(require('../src/web/inflections.json').corrections))assert(morphFields.has(k))

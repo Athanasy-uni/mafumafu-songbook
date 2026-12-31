@@ -62,6 +62,12 @@ function createLookup(){
  const romanKey=s=>s.replace(/[’'‐‑-]/gu,'').replace(/m(?=[bp])/g,'n');
  const romanVariants={cch:'tch',si:'shi',ti:'chi',tu:'tsu',hu:'fu',zi:'ji',sy:'sh',ty:'ch',zy:'j'};
  const hepburn=s=>s.replace(/cch|si|ti|tu|hu|zi|[stz]y(?=[auo])/g,m=>romanVariants[m]);
+ // Keep phonetic spelling separate from literal text and translation keys.
+ const morae=new Set(syllables.values());
+ const macrons={ā:'aa',ī:'ii',ū:'uu',ē:'ee',ō:'ou'};
+ const expandLong=s=>s.replace(/[āīūēō]/g,ch=>macrons[ch]);
+ const longO=s=>s.replace(/oo/g,'ou');
+ const greetings=new Map([['konnichiwa','こんにちは'],['konbanwa','こんばんは']]);
  const particles={no:'の',ni:'に',ha:'は',wa:'は',he:'へ',e:'へ',wo:'を',o:'を',to:'と',mo:'も',ga:'が',de:'で',ya:'や',ka:'か',na:'な',kana:'かな'};
  const spokenParticles={'は':'wa','へ':'e','を':'o'};
  // Keep a projection onto the source for each searchable representation.
@@ -98,15 +104,103 @@ function createLookup(){
   }
   return {raw,notes,direct,written:{...direct,text:written},folded:{...direct,text:fold(direct.text)}}
  }
+ // Canonical keys are whole lexical forms. No guessing an infinitive from
+ // an arbitrary search fragment or matching an interior kanji of a compound.
+ const morph=MAFU.searchIndex.morph;
+ const byLemma=new Map(), baseSounds=new Map();
+ function lemmaKeys(){
+  if(!morph?.entries?.length||byLemma.size)return;
+  const add=(k,id)=>{if(!byLemma.has(k))byLemma.set(k,new Set());byLemma.get(k).add(id)};
+  function sound(y,id){
+   if(!y||y.length<2)return;
+   add('y'+y,id);
+   if(!baseSounds.has(y)){
+    const f=field(y);
+    baseSounds.set(y,[roman(f).text,roman(f,false,true).text])
+   }
+   for(const r of baseSounds.get(y))add('r'+longO(romanKey(r)),id)
+  }
+  morph.entries.forEach(([base,norm,y,rawY,pos,ny],id)=>{
+   if(pos==='接尾辞'||!pos)return;
+   for(const w of [base,norm]){
+    if(!/^[一-鿿々ぁ-ゖァ-ヺー]+$/u.test(w))continue;
+    if(base!==norm&&/^[ぁ-ゖァ-ヺー]+$/u.test(w))sound(key(w),id);
+    add('w'+w,id);
+    add('f'+fold(w),id)
+   }
+   if(pos==='動詞'||pos==='形容詞'||base!==norm){sound(y,id);sound(ny,id)}
+  })
+ }
+ function lemmaIds(text,reading,cross,jp,phon){
+  lemmaKeys();
+  const ids=new Set();
+  function use(k){for(const id of byLemma.get(k)||[])ids.add(id)}
+  use(cross?'f'+fold(text):'w'+text);
+  if(reading&&jp)use('y'+key(text));
+  if(reading&&phon){
+   use('r'+longO(romanKey(phon)));use('r'+longO(romanKey(hepburn(phon))))
+  }
+  return ids.size?ids:null
+ }
+ function attachTokens(f){
+  if(!morph||f.lex)return;
+  const data=morph.fields[fieldKey(f.raw)];
+  if(!data)return;
+  f.lex=[];f.context=new Map();
+  const annotations=[...f.notes].filter(([,n])=>n.after>n.end);
+  for(let i=0;i<data.length;i+=3){
+   const a=data[i],b=data[i+1],id=data[i+2];
+   const [base,norm,y,here,pos]=morph.entries[id];
+   // An explicit reading may agree with the analyzer (e.g. 謳(ウタ)っ).
+   // Never infer a dictionary reading through conflicting ruby.
+   if(annotations.some(([p,n])=>a<n.after&&b>p&&!(a===p&&n.after<=b&&here===n.y+key(f.raw.slice(n.after,b)))))continue;
+   const w=f.raw.slice(a,b);
+   // Context-sensitive readings. Leave names, marked readings and
+   // pronunciations explicitly supplied by the author untouched.
+   if((w==='足'&&here==='あし')||(w==='度'&&here==='たび')||
+      (w==='分'&&/^[ふぷ]ん$/.test(here))||(w==='方'&&here==='かた')||
+      (w==='間'&&here==='ま')||(w==='時'&&here==='じ'&&/[0-9０-９一二三四五六七八九十]/u.test(f.raw[a-1]))||
+      (w==='空'&&here==='そら'&&f.raw.startsWith('から',b))){
+    f.context.set(a,here)
+   }
+   if(pos==='動詞'||pos==='形容詞'){
+    const note=f.notes.get(a);
+    // A fresh line can contain a previously unseen conjugation. Keep the
+    // system's reading but let a single mora highlight just its kanji.
+    if(/^[一-鿿][ぁ-ゖ]+$/u.test(w)){
+     (f.verbEnds??=new Map()).set(a,b);
+     if(note?.end===b&&note.after===b&&note.y.endsWith(w.slice(1))){
+      f.context.set(a,note.y.slice(0,1-w.length));f.notes.delete(a)
+     }
+    }
+   }
+   if(pos==='動詞'||pos==='形容詞'||base!==w||norm!==w)f.lex.push(a,b,id)
+  }
+ }
+ function lemmaHits(f,t,hits){
+  if(!t.lemma||!f.lex)return;
+  for(let i=0;i<f.lex.length;i+=3){
+   if(!t.lemma.has(f.lex[i+2]))continue;
+   const a=f.lex[i],b=f.lex[i+1],w=f.raw.slice(a,b);
+   if(!t.allowReading){
+    // With readings disabled, never bridge hiragana and katakana.
+    if(/[ァ-ヺ]/u.test(t.spelling)!==/[ァ-ヺ]/u.test(w))continue;
+    if(!/[一-鿿]/u.test(t.spelling)&&/[一-鿿]/u.test(w))continue
+   }
+   hits.push([a,b])
+  }
+ }
  const readingLengths=new Map();
  for(const w of Object.keys(readings)){
   if(!readingLengths.has(w[0]))readingLengths.set(w[0],new Set());
   readingLengths.get(w[0]).add(w.length)
  }
  for(const [ch,lengths] of readingLengths)readingLengths.set(ch,[...lengths].sort((a,b)=>b-a));
+ const inflections=__INFLECTIONS__;
  function kana(f){
   if(f.sound)return f.sound;
   const out=project(),{text,a,b}=f.direct;
+  const corrections=inflections.corrections[fieldKey(f.raw)];
   for(let i=0;i<text.length;){
    const note=f.notes.get(a[i]);
    if(note){
@@ -114,9 +208,14 @@ function createLookup(){
     while(i<text.length&&a[i]<note.after)i++;
     continue
    }
+   // Keep original token boundaries and give explicit readings priority.
+   const corrected=f.context?.get(a[i])||corrections?.[a[i]];
+   if(corrected){out.add(corrected,a[i],b[i]);i++;continue}
    let y='',len=1;
    const sizes=readingLengths.get(text[i]);
    if(sizes)for(const n of sizes){
+    if(f.context?.size&&a.slice(i+1,i+n).some(pos=>f.context.has(pos)))continue;
+    if(corrections&&a.slice(i+1,i+n).some(pos=>corrections[pos]))continue;
     if(i+n>text.length||f.notes.size&&a.slice(i+1,i+n).some(pos=>f.notes.has(pos)))continue;
     const w=text.slice(i,i+n);
     if(Object.hasOwn(readings,w)){y=readings[w];len=n;break}
@@ -149,8 +248,9 @@ function createLookup(){
   }
   return f.sound=out.finish()
  }
- function roman(f,spoken=false){
-  const full=spoken?'pronounced':'rom',shortName=spoken?'pronouncedShort':'short';
+ function roman(f,spoken=false,ime=false){
+  const full=ime?(spoken?'imePronounced':'ime'):(spoken?'pronounced':'rom');
+  const shortName=spoken?'pronouncedShort':'short';
   if(f[full])return f[full];
   const changed=spoken?particleOffsets(f):null;
   const {text,a,b}=kana(f),out=project();
@@ -163,11 +263,14 @@ function createLookup(){
     sy=next.startsWith('ch')?'t':next.slice(0,1)
    }else if(text[i]==='ー')sy=/[aeiou]$/.test(last)?last.slice(-1):'';
    else sy=syllables.get(text[i])||text[i];
+   // Keep づ distinct from ず and ぢ from じ for keyboard spellings.
+   if(ime&&n===1&&(text[i]==='づ'||text[i]==='ぢ'))sy=text[i]==='づ'?'du':'di';
    if(spoken&&spokenParticles[text[i]]&&changed.has(a[i]))sy=spokenParticles[text[i]];
    out.add(sy,a[i],b[i+n-1]);last=sy;i+=n
   }
   const short=project(),r=f[full]=out.finish();
   r.text=romanKey(latin(r.text).replace(/[’'‐‑-]/gu,' '));
+  if(ime)return r;
   for(let i=0;i<r.text.length;){
    const n=/^(ou|oo|uu|aa|ii|ee)$/.test(r.text.slice(i,i+2))?2:1;
    short.add(r.text[i],r.a[i],r.b[i+n-1]);i+=n
@@ -261,6 +364,26 @@ function createLookup(){
   if(short&&edges.indexOf(1,l+1)<r)return false;
   return !/\s/u.test(f.raw.slice(l,r))
  }
+ // Supplement the existing word edges only when the indexed reading
+ // precisely spans a verb/adjective stem. Never split a kanji compound.
+ const inflectedForms=new Set(inflections.forms);
+ function readingBoundary(f,l,r,short,mora,type){
+  if(wholeJapanese(f,l,r,short))return true;
+  if(!short||(type!=='lyrics'&&type!=='title')||!/[一-鿿]/u.test(f.raw[l]))return false;
+  const edges=wordEdges(f);
+  if(!edges[l])return false;
+  const end=edges.indexOf(1,l+1);
+  // Allow the kanji in 死ぬ, or a stem with one complete inflection.
+  const stemOnly=mora&&r===l+1&&end>r;
+  const ending=end>l&&r>end&&edges[r]&&/^(?:た|て|だ|で|ない|ず|ぬ)$/u.test(f.raw.slice(end,r));
+  if(!stemOnly&&!ending)return false;
+  const stem=f.raw.slice(l,end);
+  if(!/^[一-鿿][ぁ-ゖ]*$/u.test(stem))return false;
+  if(f.verbEnds?.get(l)===end||inflectedForms.has(stem))return true;
+  // E.g. 終わり may be a noun or a verb depending on the sentence.
+  f.inflectedAt??=new Set(inflections.context[fieldKey(f.raw)]);
+  return f.inflectedAt.has(l)
+ }
  function loanword(f,l,r){
   return /^[ァ-ヺー]+$/u.test(f.raw.slice(l,r).normalize('NFKC'))&&wholeJapanese(f,l,r)
  }
@@ -296,13 +419,46 @@ function createLookup(){
  const searchable=new Map();
  const shared=new Map();
  function getField(t){if(!shared.has(t))shared.set(t,field(t));return shared.get(t)}
+ // Extra title readings are confined to known compounds. Keep both the
+ // voiced suffix (朧 + づき) and its independent form (朧 + つき).
+ // Checking the indexed reading prevents overriding a different reading
+ // supplied for the same spelling in another title.
+ const titleSplits=[
+  ['朧','月','おぼろ','つき'],['夜','桜','よ','さくら'],
+  ['青','空','あお','そら'],['夜','空','よ','そら'],['夏','空','なつ','そら'],
+  ['飛行機','雲','ひこうき','くも'],['桜','日和','さくら','ひより'],
+  ['折り','紙','おり','かみ'],['春告','鳥','はるつげ','とり']
+ ];
+ function compoundFields(f){
+  const variants=[];
+  for(const [left,right,prefix,suffix] of titleSplits){
+   const word=left+right;
+   for(let start=f.raw.indexOf(word);start!==-1;start=f.raw.indexOf(word,start+word.length)){
+    const mid=start+left.length,end=mid+right.length;
+    const voiced=(suffix[0]+'\u3099').normalize('NFC')+suffix.slice(1);
+    const {text,a,b}=kana(f),lo=a.indexOf(start),hi=b.lastIndexOf(end);
+    if(lo<0||hi<lo||text.slice(lo,hi+1)!==prefix+voiced)continue;
+    for(const tail of [voiced,suffix]){
+     // A separate field keeps token edges and cached projections local
+     // to this spelling. Both parts still point into the original title.
+     const variant=field(f.raw);
+     variant.notes.set(start,{end:mid,after:mid,y:prefix});
+     variant.notes.set(mid,{end,after:end,y:tail});
+     variants.push(variant)
+    }
+   }
+  }
+  return variants
+ }
  function buildIndex(){
   shared.clear();searchable.clear();latinNames.clear();latinWords.clear();
   for(const s of items){
    const parts=[];
    const add=(type,str,version)=>{
     if(!str)return;
-    parts.push({type,f:type==='lyrics'?field(str,true):getField(str),version});
+    const f=type==='lyrics'?field(str,true):getField(str);
+    if(type==='title'||type==='lyrics')attachTokens(f);
+    parts.push({type,f,version,variants:type==='title'?compoundFields(f):null});
     if(Object.hasOwn(roles,type)){
      for(const name of str.split(/\s*(?:[&/()（）,、]|\swith\s)\s*/iu)){
       if(/^[\p{Script=Latin}][\p{Script=Latin}\d:.\-]*$/u.test(name))latinNames.add(fold(key(name)))
@@ -364,7 +520,13 @@ function createLookup(){
    seen.add(text);
    const w=key(text);
    const spelling=/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]/u.test(text)?text:null;
-   const k=fold(w),ascii=/[a-z]/.test(k)&&/^[a-z0-9’'‐‑-]+$/.test(k),phon=ascii&&(k.length>=3||/^(ai|me|te|hi|ki|ko|yo|yu|ho|ka|wo|ao|ha|mi|mu|ri|ne)$/.test(k))?romanKey(k):'';
+   const k=fold(w),ascii=/[a-z]/.test(k)&&/^[a-z0-9’'‐‑-]+$/.test(k);
+   const soundKey=ascii?fold(expandLong(w)):k;
+   const romanInput=ascii?romanKey(soundKey).replace(/nn$/,'n'):'';
+   const mora=useReading&&(morae.has(romanInput)||morae.has(hepburn(romanInput)));
+   const vowels=/^[aeiou]{2}$/.test(romanInput);
+   const phon=mora||vowels||romanInput.length>=3?romanInput:'';
+   const precise=mora||vowels||/ou|oo|uu|aa|ii|ee/.test(phon);
    const jp=/^[ぁ-ゖー]+$/u.test(w),hasKana=/[ぁ-ゖー]/u.test(w);
    const strict=hasKana&&!useReading,expand=!strict&&(cross||useReading&&(jp||ascii));
    const literal=strict?text.replace(/\s+/gu,''):null;
@@ -372,25 +534,28 @@ function createLookup(){
     (cross?k:w).match(/[ぁ-ゖー]+|[^ぁ-ゖー]+/gu).map(word=>({word,sound:/^[ぁ-ゖー]/u.test(word)})):null;
    const katakanaLoan=loanKana.has(w)&&/^[ァ-ヺー]+$/u.test(text);
    const aliases=new Set(),credits=new Set();
-   function include(map,set){for(const word of map.get(k)||[])set.add(word)}
+   function include(map,set,lookupKey=k){for(const word of map.get(lookupKey)||[])set.add(word)}
    if(cross){include(maps.terms,aliases);include(maps.loans,aliases);include(maps.people,credits)}
-   if(useReading){include(maps.sounds,aliases);include(maps.nameSounds,credits)}
+   if(useReading){include(maps.sounds,aliases,soundKey);include(maps.nameSounds,credits)}
    const name=latinNames.has(k)||maps.people.has(k)||maps.nameSounds.has(k);
    const loan=ascii&&maps.loans.has(k);
-   const spoken=useReading&&phon&&!gloss&&!name&&!loan&&(!latinWords.has(k)||maps.sounds.has(k));
+   const canRead=useReading&&phon&&!gloss&&!name&&!loan;
+   const spoken=mora||(useReading&&vowels)||canRead&&(!latinWords.has(k)||maps.sounds.has(soundKey));
+   const standard=hepburn(phon);
+   if(useReading&&greetings.has(standard))aliases.add(greetings.get(standard));
    const phrase=/\s/u.test(text)||spacedNames.has(w);
    const latinPhrase=/^[\p{Script=Latin}\d'’.-]+(?:\s+[\p{Script=Latin}\d'’.-]+)+$/u.test(text)?
     (cross?fold(text):text).replace(/\s+/gu,' '):null;
    const nico=cross&&/^(?:n站|nico|ニコニコ|ニコニコ動画|ニコ動)$/.test(text);
    const skipRomanTag=!useReading&&ascii&&maps.nameSounds.has(k);
-   terms.push({w,k,gloss,spelling,literal,parts,phon:spoken?phon:'',jp,expand,katakanaLoan,aliases,credits,name,phrase,latinPhrase,nico,skipRomanTag})
+   const lemma=opts.lemma&&!phrase&&(spelling||spoken)?lemmaIds(text,useReading,cross,jp,spoken?phon:''):null;
+   terms.push({w,k,gloss,lemma,allowReading:useReading,spelling,literal,parts,compoundPhon:canRead&&!spoken?phon:'',phon:spoken?phon:'',standard,precise,jp,mora,expand,katakanaLoan,aliases,credits,name,phrase,latinPhrase,nico,skipRomanTag})
   }
-  // A separate no / ni / wa is useful in a Japanese phrase. Keep short
-  // English queries such as "no" from matching every instance of の.
+  // Allow separately typed particles in phrases, including e and o.
   if(useReading&&terms.length>1&&terms.some(t=>t.spelling||t.phon?.length>=3)){
    for(const t of terms)if(Object.hasOwn(particles,t.k))t.particle=particles[t.k]
   }
-  signature=JSON.stringify([terms.map(t=>[t.w,t.phrase,t.spelling,t.latinPhrase]),cross,useReading,opts.split!==false])
+  signature=JSON.stringify([terms.map(t=>[t.w,t.phrase,t.spelling,t.latinPhrase]),cross,useReading,opts.split!==false,!!opts.lemma])
  }
  function offsets(f,t,type){
   const hits=[],raw=f.raw;
@@ -453,30 +618,51 @@ function createLookup(){
    collect(stripped.finish(),t.k,hits)
   }
   for(const word of t.aliases)addAlias(word);
-  if(t.jp&&!t.katakanaLoan)collect(kana(f),t.w,hits,true,(l,r)=>wholeJapanese(f,l,r,t.w.length<=3));
+  if(t.jp&&!t.katakanaLoan)collect(kana(f),t.w,hits,true,(l,r)=>readingBoundary(f,l,r,t.w.length<=3,syllables.has(t.w),type));
   if(t.particle&&raw.includes(t.particle)){
    const positions=particleOffsets(f);
    for(const i of positions)if(raw.startsWith(t.particle,i)&&(t.particle.length===1||positions.has(i+1)))hits.push([i,i+t.particle.length])
   }
   if(t.phon&&/[ぁ-ゖ一-鿿]/u.test(f.direct.text)){
-   const spoken=(l,r)=>/[ぁ-ゖァ-ヺ一-鿿ｦ-ﾟ]/u.test(raw.slice(l,r))&&wholeJapanese(f,l,r,t.phon.length<=4);
+   const spoken=(l,r)=>{
+    const surface=raw.slice(l,r);
+    if(!/[ぁ-ゖァ-ヺ一-鿿ｦ-ﾟ]/u.test(surface))return false;
+    // A small kana or a doubled consonant is not a stand-alone reading.
+    if(t.mora&&/^[ぁぃぅぇぉっゃゅょゎゕゖ]$/.test(key(surface)))return false;
+    // Some segmenters insert a boundary before a small kana in e.g. きゃ.
+    const joined=t.mora&&r-l>1&&syllables.has(key(surface));
+    return readingBoundary(f,l,r,!joined&&t.phon.length<=4,t.mora,type)
+   };
    const matchRoman=(phon,pronounced)=>{
     const from=hits.length;
-    collect(roman(f,pronounced),phon,hits,true,spoken);
-    if(hits.length===from)collect(pronounced?f.pronouncedShort:f.short,compact(phon),hits,true,spoken)
+    const base=roman(f,pronounced);
+    collect(base,phon,hits,true,spoken);
+    // The two historical long-o spellings have equal lengths and share offsets.
+    if(/oo|ou/.test(phon)){
+     base.longO??={text:longO(base.text),a:base.a,b:base.b};
+     collect(base.longO,longO(phon),hits,true,spoken)
+    }
+    if(/d[iu]/.test(phon)&&/[ぢづ]/.test(kana(f).text)){
+     collect(roman(f,pronounced,true),phon,hits,true,spoken)
+    }
+    // Only an unmarked, longer query may fall back to the shortened reading.
+    if(!t.precise&&hits.length===from)collect(pronounced?f.pronouncedShort:f.short,compact(phon),hits,true,spoken)
    };
    matchRoman(t.phon,false);
-   const standard=hepburn(t.phon);
-   if(standard!==t.phon)matchRoman(standard,false);
-   if(/wa|e|o/.test(standard)&&/[はへを]/u.test(raw)){
+   if(t.standard!==t.phon)matchRoman(t.standard,false);
+   if(/wa|e|o/.test(t.standard)&&/[はへを]/u.test(raw)){
     for(const i of particleOffsets(f)){
-     if(spokenParticles[raw[i]]&&standard.includes(spokenParticles[raw[i]])){matchRoman(standard,true);break}
+     if(spokenParticles[raw[i]]&&t.standard.includes(spokenParticles[raw[i]])){matchRoman(t.standard,true);break}
     }
    }
   }
   if(f.notes.size&&(t.jp||t.phon)){
    for(const [start,note] of f.notes){
-    const requested=t.jp?t.w===note.y:compact(hepburn(t.phon))===compact(note.rom??=roman(field(note.y)).text);
+    const sound=t.jp?note.y:(note.rom??=roman(field(note.y)).text);
+    const requested=t.jp?t.w===sound:
+     t.phon===sound||longO(t.standard)===longO(sound)||
+     (!t.precise&&compact(t.standard)===compact(sound))||
+     (/d[iu]/.test(t.standard)&&/[ぢづ]/.test(note.y)&&t.standard===(note.ime??=roman(field(note.y),false,true).text));
     if(requested){hits.push([start,note.end]);continue}
     for(let i=hits.length-1;i>=0;i--){
      const [l,r]=hits[i];
@@ -516,9 +702,20 @@ function createLookup(){
   const out={byField:new Map(),lines:[]};
   function matchTerm(t){
    let found=!scope&&matchesNumber(song,t.w);
-   for(const {type,f,version} of parts){
+   for(const {type,f,version,variants} of parts){
     if(scope&&type!==scope)continue;
     const hits=offsets(f,t,type);
+    if(type==='lyrics'||type==='title')lemmaHits(f,t,hits);
+    if(variants?.length&&!t.literal){
+     // Longer English homographs may still be a component of a split title.
+     if(t.phon||t.jp||t.parts){
+      for(const variant of variants)hits.push(...offsets(variant,t,type))
+     }else if(terms.length>1&&t.compoundPhon){
+      for(const variant of variants)for(const [start,note] of variant.notes){
+       if((note.rom??=roman(field(note.y)).text)===t.compoundPhon)hits.push([start,note.end])
+      }
+     }
+    }
     if(!hits.length)continue;
     found=true;
     if(type==='lyrics')(out.lines[version]??=[]).push(...hits);

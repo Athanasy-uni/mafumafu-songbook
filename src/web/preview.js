@@ -24,16 +24,19 @@ function shortcutHints(){
  const searchKey=commandKey+' K';
  return [
   msg('/ 或 '+searchKey+' 搜索　'+saveKey+' 保存当前歌词 TXT','/ または '+searchKey+' で検索　'+saveKey+' で表示中の歌詞を TXT で保存','/ or '+searchKey+' to search · '+saveKey+' to save the current lyrics as TXT'),
-  msg('F1 分词　F2 多语　F3 读音　I 信息','F1 分割　F2 多言語　F3 読み　I 情報','F1 Split words · F2 Multilingual · F3 Readings · I Info'),
+  msg('F1 分词　F2 多语　F3 读音　F4 原形　I 信息','F1 分割　F2 多言語　F3 読み　F4 原形　I 情報','F1 Split words · F2 Multilingual · F3 Readings · F4 Base form · I Info'),
   msg('+ / − 调整字号　0 恢复默认字号','+ / − で文字サイズ変更　0 で元に戻す','+ / − to resize · 0 to reset'),
+  msg('T 歌词回到顶部　Shift + T 搜索列表回到顶部，保留当前歌曲','T 歌詞の先頭へ　Shift + T 曲を変えずに検索結果の先頭へ','T to go to the top of the lyrics · Shift + T to scroll to the top of the results without changing songs'),
+  msg('← → 换歌','← → 曲を切り替え','← → Change song'),
+  msg('Esc 每次退出一层，依次关闭弹窗或菜单、清除歌词高亮、收起当前曲目的匹配歌词、退出搜索框。搜索词会保留。','Esc を押すたびに、ダイアログやメニューを閉じる、歌詞の強調を解除する、今の曲の一致行を折りたたむ、検索欄から離れる、の順で操作します。検索語は残ります。','Esc takes one step at a time. It closes a dialog or menu, clears lyric highlights, collapses matches for this song, then leaves the search field without clearing the query.'),
   msg('按 J 切换 ↑ ↓ 的用途，逐句跳转或滚动正文。','J で ↑ ↓ の動作を一致行の移動とスクロールに切り替えます。','Press J to switch ↑ ↓ between matching lines and scrolling.')
  ].map(t=>el('p','',t))
 }
-const searchTools=el('div','searchTools'),splitCheck=el('input'),crossCheck=el('input'),readingCheck=el('input');
-splitCheck.type=crossCheck.type=readingCheck.type='checkbox';
-splitCheck.id='splitSearch';crossCheck.id='multilingual';readingCheck.id='kanaSearch';
+const searchTools=el('div','searchTools'),splitCheck=el('input'),crossCheck=el('input'),readingCheck=el('input'),lemmaCheck=el('input');
+splitCheck.type=crossCheck.type=readingCheck.type=lemmaCheck.type='checkbox';
+splitCheck.id='splitSearch';crossCheck.id='multilingual';readingCheck.id='kanaSearch';lemmaCheck.id='lemmaSearch';
 splitCheck.checked=crossCheck.checked=readingCheck.checked=true;
-const splitLabel=el('span'),crossLabel=el('span'),readingLabel=el('span');
+const splitLabel=el('span'),crossLabel=el('span'),readingLabel=el('span'),lemmaLabel=el('span');
 function searchOption(input,label){
  const box=el('label');box.append(input,label);return box
 }
@@ -48,10 +51,10 @@ function toggleGuide(){
 }
 const guideToggle=btn('',toggleGuide,null,'guideToggle');
 guideToggle.append(el('span','','?'));guideToggle.setAttribute('aria-controls','searchGuide');guideToggle.setAttribute('aria-expanded','false');
-searchTools.append(searchOption(splitCheck,splitLabel),searchOption(crossCheck,crossLabel),searchOption(readingCheck,readingLabel),guideToggle);
+searchTools.append(searchOption(splitCheck,splitLabel),searchOption(crossCheck,crossLabel),searchOption(readingCheck,readingLabel),searchOption(lemmaCheck,lemmaLabel),guideToggle);
 $('.searchrow').after(searchTools,searchGuide);
-const searchOptions=()=>({split:splitCheck.checked,cross:crossCheck.checked,reading:readingCheck.checked});
-const searchKeys=new Map([['F1',splitCheck],['F2',crossCheck],['F3',readingCheck]]);
+const searchOptions=()=>({split:splitCheck.checked,cross:crossCheck.checked,reading:readingCheck.checked,lemma:lemmaCheck.checked});
+const searchKeys=new Map([['F1',splitCheck],['F2',crossCheck],['F3',readingCheck],['F4',lemmaCheck]]);
 for(const [key,control] of searchKeys){
  control.setAttribute('aria-keyshortcuts',key);
  control.onchange=()=>refreshSearch()
@@ -64,6 +67,8 @@ function labelSearch(){
  splitLabel.parentNode.title=msg('按空格分词，同一首歌须包含每个词。关闭后按整段搜索。','空白で区切った語をすべて含む曲を検索します。オフで入力全体をひとつのフレーズとして検索します。','Match every space-separated word in the same song. Turn off to search as one phrase.');
  optionName(crossCheck,crossLabel,msg('多语检索','多言語','Multilingual'),msg('多语','多言語','Multi'));
  optionName(readingCheck,readingLabel,msg('读音检索','読み検索','Readings'),msg('读音','読み','Readings'));
+ optionName(lemmaCheck,lemmaLabel,msg('原形检索','原形検索','Base form'),msg('原形','原形','Base'));
+ lemmaLabel.parentNode.title=msg('输入原形，也能找到活用和异写。关闭后按原有方式搜索。','辞書形で活用形や表記の違いも検索します。','Use the dictionary form to include inflections and spelling variants.');
  crossLabel.parentNode.title=msg('支持简繁汉字、中英文常用词句、歌手别名和外来词原拼。','異体字、中国語・英語の語句、歌い手の別名、外来語の原綴りで検索できます。','Search by common English or Chinese phrases, Chinese character variants, artist aliases and loanword spellings.');
  readingLabel.parentNode.title=msg('可用假名、罗马字或汉字与假名混写。关闭后区分平假名和片假名。','かな、ローマ字、漢字とかなの混ぜ書きに対応。オフではひらがなとカタカナを区別します。','Search by kana, romaji or a mix of kanji and kana. Turn off to distinguish hiragana from katakana.');
  for(const [key,control] of searchKeys)control.parentNode.title+=' ('+key+')';
@@ -74,7 +79,8 @@ function labelSearch(){
  searchGuide.replaceChildren(...[
   msg('分词　花火 きみ yume 夏天，四个词在同一首歌里。关闭后搜索整句。','分割　花火 きみ yume 夏天 の全語を含む曲を検索。オフでフレーズ検索。','Split words　花火 きみ yume 夏天 finds all four in one song. Turn off for an exact phrase.'),
   msg('多语　用「想见你」或 I miss you 搜「会いたい」。','多言語　想见你 や I miss you で「会いたい」を検索。','Multilingual　Try I miss you or 想见你 for 会いたい.'),
-  msg('读音　用 はなび 或 hanabi 搜「花火」。','読み　はなび や hanabi で「花火」を検索。','Readings　Try はなび or hanabi for 花火.')
+  msg('读音　用 はなび 或 hanabi 搜「花火」。','読み　はなび や hanabi で「花火」を検索。','Readings　Try はなび or hanabi for 花火.'),
+  msg('原形　用「泣く」搜「泣いた」「泣いて」。','原形　「泣く」で「泣いた」「泣いて」も検索。','Base form　Try 泣く to find 泣いた and 泣いて.')
  ].map(t=>el('p','',t)),shortcuts);
 }
 const help=el('div','shortcuts');$('#about .aboutHelp').append(help);
@@ -103,6 +109,7 @@ showPreferences();
 list.before($('#count'));
 const listTop=el('button','listTop');
 listTop.type='button';listTop.append(icon('top',19));listTop.hidden=true;
+listTop.setAttribute('aria-keyshortcuts','Shift+t');
 list.after(listTop);
 function updateListTop(){listTop.hidden=list.scrollTop<1}
 list.addEventListener('scroll',updateListTop,{passive:true});
@@ -120,6 +127,7 @@ for(const [trigger,id] of [['add','importer'],['save','exporter'],['info','about
 }
 const floating=el('div','floating');article.prepend(floating);
 const anchor=btn('',()=>{article.scrollTop=0;$('#hero h2')?.focus({preventScroll:true})},null,'now');
+anchor.setAttribute('aria-keyshortcuts','t');
 const toIndex=btn('',toList,'back','toIndex');
 floating.append(el('span','titlePaper'),toIndex,anchor);
 let landedAt=null;
@@ -159,7 +167,7 @@ function updateLabels(){
  );
  follow.caption.textContent=msg('昼夜跟随系统','システムの外観に合わせる','Follow system appearance');
  tips.caption.textContent=msg('显示指引标签','ツールチップを表示','Show tooltips');
- listTop.setAttribute('aria-label',msg('回到曲目列表顶部','曲目一覧の先頭へ','Back to top of song list'));
+ listTop.setAttribute('aria-label',msg('回到搜索列表顶部，不切歌（Shift + T）','曲を変えずに検索結果の先頭へ（Shift + T）','Scroll to the top of the results without changing songs (Shift + T)'));
  labelSearch();
  maintenanceLabels();
  more.title=msg('更多操作','その他の操作','More options');more.setAttribute('aria-label',more.title);
@@ -171,15 +179,14 @@ function updateLabels(){
   '曲名を押すと曲の先頭へ、一致した歌詞を押すとその行へ移動します。Aa で文字サイズを戻せます。左のボタンで各段落の先頭に行番号を表示できます。',
   'Select a title to read from the start, or a matching line to jump to it. Aa resets the text size. The button on the left numbers the first line of each stanza.'
  )),el('p','',msg(
-  '在同一首歌里搜到多句歌词时，点歌名后按 ↓ 跳到第一句，再按 ↓ 展开其余几句。用 ↑ ↓ 逐句跳转。',
-  '曲名を選んで ↓ を押すと、最初に一致した行に移動します。もう一度 ↓ で一覧を開き、↑ ↓ で前後の一致行に移動できます。',
-  'After selecting a title, press ↓ to jump to the first match. Press ↓ again to show all matching lines, then use ↑ and ↓ to move between them.'
- )),...shortcutHints(),el('p','',msg('← → 换歌　Esc 回到曲目','← → 曲の移動　Esc 曲目へ','← → Change song　Esc Back to list')));
+  '搜索后自动选中第一首。当前歌曲有匹配歌词时，按 ↓ 跳到第一句，再按 ↓ 展开其余几句。用 ↑ ↓ 逐句跳转。',
+  '検索すると先頭の曲が選ばれます。歌詞に一致する行があるときは、↓ で最初の行に移動します。もう一度 ↓ で一覧を開き、↑ ↓ で前後の一致行に移動できます。',
+  'Search selects the first song. Press ↓ to jump to its first matching line. Press ↓ again to show all matching lines, then use ↑ and ↓ to move between them.'
+ )),...shortcutHints());
  setHeader()
 }
 compact.addEventListener('change',setHeader);
 document.addEventListener('click',e=>{if(!menu.hidden&&!more.contains(e.target))closeMenu()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){closeMenu();more.focus();e.stopImmediatePropagation()}},true);
 function locatedLine(){return list.querySelector('.lineJump[aria-current="location"]')}
 function currentEntry(){return locatedLine()||list.querySelector('.item[aria-current] .songLink')}
 function revealCurrent(){currentEntry()?.scrollIntoView({block:'nearest'})}
@@ -254,13 +261,13 @@ function openRow(x){
 }
 function refreshSearch(keepSong=false){
  const old=current,y=article.scrollTop,lastHit=spot,landed=atMatch();
- draw(keepSong?v:undefined);
+ if(input.value.trim())keepSong=false;
+ draw(keepSong?v:undefined,!keepSong);
  if(keepSong&&old===current){
   if(lastHit>=0)selectHit(lastHit);
   if(landed&&activeMark)positionMatch(activeMark);else article.scrollTop=y;
   revealCurrent()
  }
- else if(!keepSong&&tracks.length&&tracks[0].id!==current&&list.querySelector('[aria-current]')?.offsetTop>list.offsetTop+list.clientHeight)revealCurrent();
  updateBar()
 }
 function resetSearch(){
@@ -288,7 +295,7 @@ function formatRow(row,x,name,title,q,scope){
  let position=0;
  function renderLine(button,i){
   const match=matches[i],clue=el('span','clue'),text=match.text.trim();
-  clue.lang='ja';clue.append(markedText(text,match.ranges.map(([a,b])=>[a-match.start,b-match.start])));
+  clue.lang='ja';clue.append(markedText(text,match.ranges.map(([a,b])=>[a-match.start,b-match.start]),match.start));
   const version=versions?fileLabel(x.files[match.version].label):'';
   if(version)clue.append(el('span','matchVersion',version));
   button.replaceChildren(clue,icon('next',15));
@@ -368,11 +375,7 @@ function formatRow(row,x,name,title,q,scope){
    if(event.detail===0)choices.children[position].focus();
    else toggle.focus({preventScroll:true})
   }
-  row.addEventListener('keydown',e=>{
-   if(e.key!=='Escape'||choices.hidden)return;
-   e.preventDefault();e.stopPropagation();
-   setExpanded(false);toggle.focus()
-  });
+  navigation.collapse=()=>setExpanded(false);
   navigation.keydown=e=>{
    if(e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
    const reading=e.target===activeMark;
@@ -384,11 +387,13 @@ function formatRow(row,x,name,title,q,scope){
     openChoices();
     if(reading&&narrow.matches)toList();
     else choices.children[position].focus();
-    return
+    hintMatchList(e,true);return
    }
    if(!reading&&target!==toggle&&(e.key==='Home'||e.key==='End')){
     e.preventDefault();e.stopPropagation();
-    (e.key==='Home'?choices.firstElementChild:choices.lastElementChild).focus();return
+    const first=e.key==='Home';
+    (first?choices.firstElementChild:choices.lastElementChild).focus();
+    showKeyHint(e,first?msg('选中第一句','最初の行を選択','Select first match'):msg('选中最后一句','最後の行を選択','Select last match'));return
    }
    if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
    e.preventDefault();e.stopPropagation();
@@ -397,7 +402,7 @@ function formatRow(row,x,name,title,q,scope){
    const dest=from?(down?from.nextElementSibling:from.previousElementSibling)
                   :(down?choices.firstElementChild:choices.lastElementChild);
    // Reuse the click path, including lyric versions and repeated occurrences.
-   dest?.click()
+   if(dest){dest.click();hintLyricMove(e,down)}
   };
   strip.addEventListener('keydown',navigation.keydown)
  }
@@ -413,11 +418,18 @@ function matchingLines(song){
    const lineStart=text.lastIndexOf('\n',start)+1;
    if(last&&last.source===lineStart){last.last=hit;last.ranges.push([start,end]);return}
    const next=text.indexOf('\n',end),line=text.slice(lineStart,next<0?text.length:next);
-   last={version,body:text,source:lineStart,start:lineStart+line.length-line.trimStart().length,first:hit,last:hit,ranges:[[start,end]],text:line.trim()};
+   last={version,source:lineStart,start:lineStart+line.length-line.trimStart().length,first:hit,last:hit,ranges:[[start,end]],text:line.trim()};
    result.push(last)
   })
  });
  return result
+}
+// A song can have highlighted matches without a selected line.
+let highlightsDismissed=false;
+function restoreHighlights(){
+ if(!highlightsDismissed)return;
+ const file=tracks.find(song=>song.id===current)?.files[v];
+ if(file)renderLyrics(bodyOf(file.text))
 }
 function clearLocation(){
  locatedLine()?.removeAttribute('aria-current');
@@ -430,12 +442,15 @@ function dismissMatch(event){
  // Return arrow keys to the browser's native scroll container, even when
  // the reader was opened at a song title without selecting a match.
  if(event.currentTarget===article)article.focus({preventScroll:true});
- if(!activeMark)return;
- // Unwrap just the active line. Keep the reader, stanza markers and any extra
- // space needed to hold its current scroll position until the next navigation.
+ if(lyricsBox.querySelector('mark'))clearHighlight()
+}
+function clearHighlight(reveal=true){
+ // Keep stanza markers, scroll position and any space reserved for a jump.
+ const hadLocation=!!activeMark;
  clearLocation();
- for(const mark of lyricsBox.querySelectorAll('mark.exact'))mark.replaceWith(...mark.childNodes);
- if(!narrow.matches)revealCurrent()
+ highlightsDismissed=true;
+ for(const mark of lyricsBox.querySelectorAll('mark'))mark.replaceWith(...mark.childNodes);
+ if(reveal&&hadLocation&&!narrow.matches)revealCurrent()
 }
 article.tabIndex=-1;
 article.addEventListener('click',event=>{
@@ -444,6 +459,8 @@ article.addEventListener('click',event=>{
 // Clear the old location before a tag filter can restore it during redraw.
 $('#hero').addEventListener('click',dismissMatch,true);
 function resetReading(){
+ highlightsDismissed=false;
+ clearKeyHint();
  clearLocation();
  releaseLanding();
  floating.classList.remove('visible');anchor.textContent='';
@@ -480,20 +497,10 @@ document.addEventListener('focusin',e=>{
 });
 function formatSong(x){
  const hero=$('#hero'),heading=hero.querySelector('h2'),id=hero.querySelector('.idnum');
- // Opening a title focuses this heading. Start at the first source line even
- // if the collapsed preview still shows a later match from a previous visit.
- const navigation=lineIndexes.get(x.id);
- if(navigation){
-  heading.setAttribute('aria-keyshortcuts','ArrowDown');
-  heading.addEventListener('keydown',e=>{
-   if(!plainArrow(e))return;
-   e.preventDefault();
-   if(e.key==='ArrowDown')navigation.first()
-  })
- }
+ if(lineIndexes.has(x.id))heading.setAttribute('aria-keyshortcuts','ArrowDown');
  heading.classList.toggle('latinTitle',/^[a-z0-9]/i.test(x.title)&&!/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(x.title));
  heading.classList.toggle('longTitle',Array.from(x.title).length>16);heading.tabIndex=-1;anchor.textContent=x.title;anchor.lang='ja';anchor.append(icon('up',13));
- anchor.title=msg('回到歌首','曲の先頭へ','Back to the top');anchor.setAttribute('aria-label',x.title+' · '+anchor.title);
+ anchor.title=msg('回到歌词顶部（T）','歌詞の先頭へ（T）','Back to the top of the lyrics (T)');anchor.setAttribute('aria-label',x.title+' · '+anchor.title);
  // Keep the two phrases intact without changing the searchable or copied title.
  const pair=x.title.match(/^(.{1,8}と)([\p{Script=Katakana}ー]{2,}.{0,6})$/u);
  if(pair&&Array.from(x.title).length<=16){
@@ -522,10 +529,13 @@ function selectHit(i){
  // Reuse offsets from the selected source line, even when a chorus repeats verbatim.
  const line=lineIndexes.get(current)?.select(v,i);
  if(!line)return;
- renderLyrics(line.body,line.ranges);
+ restoreHighlights();
+ // The index is relative to this lyric version, including repeated choruses.
  const marks=lyricsBox.querySelectorAll('mark');
- for(const mark of marks)mark.classList.add('exact');
- spot=i;activeMark=marks[i-line.first];
+ activeMark?.removeAttribute('tabindex');
+ for(const mark of lyricsBox.querySelectorAll('mark.exact'))mark.classList.remove('exact');
+ for(let n=line.first;n<=line.last;n++)marks[n].classList.add('exact');
+ spot=i;activeMark=marks[i];
  activeMark.tabIndex=-1;
  return activeMark
 }
@@ -581,7 +591,9 @@ function formatReading(text,smaller,larger,save){
  tools.append(save);
  renderLyrics(text)
 }
-function renderLyrics(original,ranges){
+function renderLyrics(original){
+ highlightsDismissed=false;
+ const ranges=lookup.results.get(current)?.lines[v];
  lyricsBox.replaceChildren(ranges?markedText(original,ranges):original);
  // Resolve line numbers and search offsets against the original body.
  const anchors=[];
@@ -629,12 +641,88 @@ function plainArrow(e){
 // lyric or discards the location, unlike dismissing a match with a click.
 const modeHint=el('div','modeHint');
 modeHint.setAttribute('role','status');modeHint.setAttribute('aria-atomic','true');
+// A manual popover stays above the Info dialog without taking keyboard focus.
+if(modeHint.showPopover)modeHint.setAttribute('popover','manual');
 document.body.append(modeHint);
 let modeTimer;
-function showKeyHint(message){
+function clearKeyHint(){
  clearTimeout(modeTimer);
- modeHint.textContent=message;
- modeTimer=setTimeout(()=>{modeHint.textContent=''},1500)
+ if(modeHint.showPopover&&modeHint.matches(':popover-open'))modeHint.hidePopover();
+ modeHint.textContent=''
+}
+window.addEventListener('mf-display',()=>{if(!display.hints)clearKeyHint()});
+function shortcutLabel(event){
+ if(typeof event==='string')return event;
+ const names={Escape:'Esc',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',' ':'Space'};
+ let key=names[event.key]||event.key;
+ if(key.length===1)key=key.toUpperCase();
+ if(key==='+'&&event.shiftKey&&event.code==='Equal')key='=';
+ return [event.metaKey&&'⌘',event.ctrlKey&&'Ctrl',event.shiftKey&&'Shift',key].filter(Boolean).join(' + ')
+}
+function showKeyHint(e,message,warning=false){
+ if(!display.hints&&!warning)return;
+ clearTimeout(modeTimer);
+ const shortcut=shortcutLabel(e);
+ if(modeHint.textContent!==shortcut+' '+message){
+  modeHint.replaceChildren(el('kbd','',shortcut),' ',el('span','',message))
+ }
+ if(modeHint.showPopover&&!modeHint.matches(':popover-open'))modeHint.showPopover();
+ modeTimer=setTimeout(clearKeyHint,1500)
+}
+function hintSearch(e,select=false){
+ showKeyHint(e,select&&input.value?msg('选中搜索词','検索語を選択','Select search text'):msg('搜索歌曲和歌词','曲名・歌詞を検索','Search songs and lyrics'))
+}
+function hintInfo(e,open){
+ showKeyHint(e,open?msg('打开信息','情報を開く','Open info'):msg('关闭信息','情報を閉じる','Close info'))
+}
+function hintMatchList(e,open){
+ showKeyHint(e,open?msg('展开相关歌词','一致した歌詞を展開','Expand matching lines'):msg('收起相关歌词','一致した歌詞を折りたたむ','Collapse matching lines'))
+}
+function hintLyricMove(e,down){
+ showKeyHint(e,down?msg('下一句','次の行','Next match'):msg('上一句','前の行','Previous match'))
+}
+// One Escape press handles one layer. Native dialogs keep their own cancel
+// handlers, including the unsaved draft confirmation.
+function exitCurrentAction(e){
+ if(e.repeat){e.preventDefault();return}
+ if(document.querySelector('dialog[open]')||e.target.isContentEditable)return;
+ if(e.target!==input&&e.target.matches('input,textarea,select'))return;
+ const inSearch=e.target===input;
+ const listVisible=!narrow.matches||!document.body.classList.contains('read');
+ // Browsers otherwise clear a search input before the next Escape.
+ if(inSearch)e.preventDefault();
+ if(!menu.hidden){
+  closeMenu();more.focus({preventScroll:true});
+  showKeyHint(e,msg('关闭菜单','メニューを閉じる','Close menu'))
+ }else if($('#hero .post-toggle[aria-expanded=true]')){
+  closeEditions(!inSearch);
+  showKeyHint(e,msg('收起投稿版本','投稿一覧を閉じる','Close video versions'))
+ }else if(listVisible&&!searchGuide.hidden){
+  toggleGuide();
+  if(searchGuide.contains(e.target))guideToggle.focus({preventScroll:true});
+  showKeyHint(e,msg('收起搜索用法','検索のヒントを閉じる','Close search tips'))
+ }else if(listVisible&&openPanels.size){
+  const id=[...openPanels].pop(),fromTags=e.target.closest('#tags');
+  openPanels.delete(id);tagbar();
+  if(fromTags)$('#tags .'+id).focus({preventScroll:true});
+  showKeyHint(e,id==='albums'?msg('收起专辑','アルバムを折りたたむ','Collapse albums'):msg('收起更多标签','タグを折りたたむ','Collapse tags'))
+ }else if(lyricsBox.querySelector('mark')&&article.clientHeight){
+  clearHighlight();
+  if(!inSearch)focusSelectedTitle();
+  showKeyHint(e,msg('清除歌词高亮','歌詞の強調を解除','Clear lyric highlights'))
+ }else if(expandedSongs.has(current)&&lineIndexes.get(current)?.collapse){
+  lineIndexes.get(current).collapse();
+  if(!inSearch)focusSelectedTitle();
+  hintMatchList(e,false)
+ }else if(inSearch){
+  input.blur();
+  showKeyHint(e,msg('退出搜索框','検索欄から移動','Leave search field'))
+ }else return;
+ e.preventDefault()
+}
+function focusSelectedTitle(){
+ const target=narrow.matches&&!document.body.classList.contains('read')?currentEntry():$('#hero h2');
+ target?.focus({preventScroll:true})
 }
 function pageShortcut(e){
  if(e.shiftKey||e.target.isContentEditable)return false;
@@ -644,25 +732,28 @@ function pageShortcut(e){
   if(e.repeat)return true;
   // Reuse the displayed version's TXT action, never the library export or editor.
   const save=tools.querySelector('.saveTxt');
-  if(save?.getClientRects().length)save.click();
-  else showKeyHint(msg('请先打开有歌词的歌曲','歌詞のある曲を開いてください','Open a song with lyrics first'));
+  if(save?.getClientRects().length){
+   save.click();
+   showKeyHint(e,msg('下载当前歌词 TXT','表示中の歌詞を TXT で保存','Download lyrics as TXT'))
+  }
+  else showKeyHint(e,msg('请先打开有歌词的歌曲','歌詞のある曲を開いてください','Open a song with lyrics first'),true);
   return true
  }
  const about=$('#about');
  const info=e.key.toLowerCase()==='i';
  if(info&&about.open&&!document.querySelector('dialog[open]:not(#about)')){
-  e.preventDefault();if(!e.repeat)about.close();return true
+  e.preventDefault();if(!e.repeat){about.close();hintInfo(e,false)}return true
  }
  if(document.querySelector('dialog[open]'))return false;
  const control=searchKeys.get(e.key);
  if(control){
   e.preventDefault();if(e.repeat)return true;
-  const titleId=e.target.closest('.songLink')?.closest('.item')?.dataset.id;
+  const fromTitle=e.target.closest('.songLink');
   const wasJump=e.target===activeMark||e.target.matches('#hero h2,.lineJump,.matchToggle');
   control.click();
   // The search field survives filtering, but match buttons are rebuilt.
-  if(titleId){
-   const title=list.querySelector('.item[data-id="'+titleId+'"] .songLink');
+  if(fromTitle){
+   const title=currentEntry();
    (title||input).focus({preventScroll:true});
    title?.scrollIntoView({block:'nearest'})
   }else if(wasJump){
@@ -671,29 +762,58 @@ function pageShortcut(e){
    (heading||input).focus({preventScroll:true})
   }
   const state=control.checked?msg('已开启','オン','On'):msg('已关闭','オフ','Off');
-  showKeyHint(control.getAttribute('aria-label')+'　'+state);
+  showKeyHint(e,control.getAttribute('aria-label')+'　'+state);
   return true
  }
  if(!info||e.target.matches('input,textarea,select'))return false;
  e.preventDefault();
- if(!e.repeat){closeMenu();openInfo()}
+ if(!e.repeat){closeMenu();openInfo();hintInfo(e,true)}
  return true
 }
-function toggleArrowMode(){
+// Title selection belongs to the displayed song, not just to the heading.
+function onCurrentTitle(target){
+ return !activeMark&&(target===document.body||target.matches('#hero h2,.item[aria-current] .songLink'))
+}
+function firstLyric(e){
+ const navigation=lineIndexes.get(current);
+ if(!navigation||activeMark)return false;
+ navigation.first();
+ showKeyHint(e,msg('跳到第一句','最初の一致箇所へ','Jump to first match'));
+ return true
+}
+function toggleArrowMode(e){
  const hasMatches=lineIndexes.has(current);
- const jumping=hasMatches&&(document.activeElement===activeMark||
-  document.activeElement===locatedLine()||document.activeElement.matches('#hero h2,.matchToggle,.matchChoice'));
+ const jumping=hasMatches&&(onCurrentTitle(document.activeElement)||document.activeElement===activeMark||
+  document.activeElement===locatedLine()||document.activeElement.matches('.matchToggle,.matchChoice'));
  const scroll=jumping||!hasMatches;
  const mark=narrow.matches?activeMark:locatedLine();
+ if(!scroll)restoreHighlights();
  const target=scroll?article:mark||$('#hero h2');
  target.focus({preventScroll:true});
  if(!scroll&&!narrow.matches&&mark)revealCurrent();
- showKeyHint(!hasMatches?msg('没有可跳转的歌词，↑ ↓ 滚动正文','一致する行なし　↑ ↓ スクロール','No matching lines · ↑ ↓ Scroll'):
+ showKeyHint(e,!hasMatches?msg('没有可跳转的歌词，↑ ↓ 滚动正文','一致する行なし　↑ ↓ スクロール','No matching lines · ↑ ↓ Scroll'):
   scroll?msg('↑ ↓　滚动正文','↑ ↓　スクロール','↑ ↓　Scroll lyrics'):
          msg('↑ ↓　逐句跳转','↑ ↓　一致行へ移動','↑ ↓　Jump between matches'))
 }
 function readerShortcut(e){
- if(!tracks.length||!menu.hidden||(e.shiftKey&&e.key!=='+'&&e.key!=='='))return;
+ if(plainArrow(e)&&onCurrentTitle(e.target)&&lineIndexes.has(current)){
+  e.preventDefault();
+  if(e.key==='ArrowDown')firstLyric(e);
+  return
+ }
+ if(!tracks.length||!menu.hidden)return;
+ if(e.key.toLowerCase()==='t'){
+  // Scroll only the requested pane. Selecting the first result would change songs.
+  const pane=e.shiftKey?list:article;
+  if(!pane.clientHeight)return;
+  e.preventDefault();
+  if(e.repeat)return;
+  pane.scrollTop=0;
+  showKeyHint(e,e.shiftKey?msg('搜索列表回到顶部','検索結果の先頭へ','Top of search results'):
+   msg('歌词回到顶部','歌詞の先頭へ','Top of lyrics'));
+  return
+ }
+ if(e.shiftKey&&e.key!=='+'&&e.key!=='=')return;
  const toggle=e.key.toLowerCase()==='j';
  const control=e.key==='+'||e.key==='='?'larger':e.key==='-'?'smaller':e.key==='0'?'defaultSize':'';
  if(!toggle&&!control)return;
@@ -702,8 +822,15 @@ function readerShortcut(e){
   enterReader(current)
  }
  e.preventDefault();
- if(toggle){if(!e.repeat)toggleArrowMode()}
- else tools.querySelector('.sizing .'+control)?.click()
+ if(toggle){if(!e.repeat)toggleArrowMode(e)}
+ else{
+  const action=tools.querySelector('.sizing .'+control);
+  if(!action)return;
+  action.click();
+  const px=getComputedStyle(lyricsBox).fontSize;
+  const label=control==='defaultSize'?msg('恢复默认字号','標準の文字サイズ','Reset text size'):msg('字号','文字サイズ','Text size');
+  showKeyHint(e,label+'　'+px)
+ }
 }
 // In single-pane mode the selected lyric owns focus while the index is hidden.
 lyricsBox.addEventListener('keydown',e=>{
@@ -714,19 +841,55 @@ lyricsBox.addEventListener('keydown',e=>{
 input.addEventListener('keydown',e=>{
  if(!refined||e.isComposing||!tracks.length)return;
  if(e.key==='Enter'||e.key==='ArrowDown'){
-  e.preventDefault();const row=list.querySelector('.item[aria-current]')||list.querySelector('.item');
-  if(e.key==='ArrowDown')row.querySelector('.songLink').focus();
-  else {row.querySelector('.songLink').click();if(!narrow.matches)revealCurrent()}
+  if(e.key==='ArrowDown'&&!plainArrow(e))return;
+  e.preventDefault();
+  if(e.key==='ArrowDown'){
+   // Continue typing until Down. A visible first title already owns the selection.
+   if(!narrow.matches&&input.value.trim()&&current===tracks[0].id&&firstLyric(e))return;
+   // If the reader was on another song, enter the list at the first title.
+   songPosition=null;
+   if(current!==tracks[0].id){current=tracks[0].id;show()}
+   else if(activeMark)show(v);
+   else restoreHighlights();
+   list.scrollTop=0;
+   list.querySelector('.item .songLink').focus({preventScroll:true});
+   showKeyHint(e,msg('进入曲目列表','曲目一覧へ','Focus song list'))
+  }else{
+   const row=list.querySelector('.item[aria-current]')||list.querySelector('.item');
+   row.querySelector('.songLink').click();if(!narrow.matches)revealCurrent();
+   showKeyHint(e,msg('打开歌曲','曲を開く','Open song'))
+  }
  }
 });
+// Leave title selection to ←/→. Keep ↑/↓ within the current song's matches.
 list.addEventListener('keydown',e=>{
- if(!refined||!plainArrow(e))return;
- // Only a focused title can move between songs. A single line or a closed
- // match list can reach this listener without having a next/previous line.
- if(e.target.closest('.lineStrip')){e.preventDefault();return}
- const row=e.target.closest('.songLink')?.closest('.item');if(!row)return;
- e.preventDefault();const dest=e.key==='ArrowUp'?row.previousElementSibling:row.nextElementSibling;
- if(dest)dest.querySelector('.songLink').focus();else if(e.key==='ArrowUp')input.focus()
+ if(refined&&plainArrow(e)&&e.target.closest('.lineStrip'))e.preventDefault()
+});
+// Native keyboard activation of a result is distinct from a mouse click
+// and from the synthetic clicks used by the arrow handlers.
+// A native button click has no key. Remember Enter vs Space only for
+// the button that received the key, not for unrelated or synthetic clicks.
+const activationKeys=new WeakMap();
+list.addEventListener('keydown',e=>{
+ const button=e.target.closest('button');
+ if(button&&(e.key==='Enter'||e.key===' '))activationKeys.set(button,shortcutLabel(e))
+});
+list.addEventListener('click',e=>{
+ const control=e.target.closest('button');
+ if(!control||!e.isTrusted)return;
+ const key=activationKeys.get(control);
+ activationKeys.delete(control);
+ if(e.detail!==0||!key)return;
+ if(control.matches('.songLink'))showKeyHint(key,msg('打开歌曲','曲を開く','Open song'));
+ if(control.matches('.lineJump'))showKeyHint(key,msg('跳到歌词原句','歌詞の該当箇所へ','Jump to matching line'));
+ if(control.matches('.matchToggle'))hintMatchList(key,control.getAttribute('aria-expanded')==='true')
+});
+article.addEventListener('keydown',e=>{
+ if(!plainArrow(e)||!e.target.matches('article,#hero h2')||(onCurrentTitle(e.target)&&lineIndexes.has(current)))return;
+ const down=e.key==='ArrowDown';
+ if(down?article.scrollTop+article.clientHeight<article.scrollHeight:article.scrollTop>0){
+  showKeyHint(e,down?msg('向下滚动','下にスクロール','Scroll down'):msg('向上滚动','上にスクロール','Scroll up'))
+ }
 });
 function reportAdded(total,skipped){
  const report=el('div','noticeBox');report.setAttribute('role','status');
@@ -794,6 +957,7 @@ function restoreView(){
   input.value=state.q;for(const tag of state.tags)active.add(tag);
   if(state.search){
    splitCheck.checked=state.search.split??true;crossCheck.checked=state.search.cross;
+   lemmaCheck.checked=!!state.search.lemma;
    readingCheck.checked=state.search.reading??state.search.kana??true;
   }
   lookup.prepare(input.value,searchOptions());syncExpansion(lookup.signature);
@@ -809,6 +973,7 @@ function restoreView(){
   }
   draw(state.version);
   if(state.hit>=0)selectHit(state.hit);
+  else if(state.highlightsDismissed)clearHighlight(false);
   if(state.landed!==false&&activeMark)positionMatch(activeMark);
   else{
    article.scrollTop=state.scroll;
@@ -823,6 +988,7 @@ window.addEventListener('pagehide',()=>{
  if(!refined)return;
  const filters={};for(const id of ['scope','year','status','sort'])filters[id]=$('#'+id).value;
  const state={id:current,search:searchOptions(),expanded:[...expandedSongs],panels:[...openPanels],version:v,q:input.value,filters,tags:[...active],scroll:article.scrollTop,list:list.scrollTop,read:document.body.classList.contains('read'),hit:spot,landed:atMatch()};
+ state.highlightsDismissed=highlightsDismissed;
  state.showLines=showLines;
  state.fontSize=parseFloat(lyricsBox.style.getPropertyValue('--text'))||null;
  if(!state.landed&&floating.classList.contains('visible'))state.anchor=readingAnchor();

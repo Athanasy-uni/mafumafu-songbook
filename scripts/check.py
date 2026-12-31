@@ -80,7 +80,7 @@ def check():
     require(len(files)==len(allowed) and files=={normalize(p.name) for p in (D/'lyrics').iterdir()},'Unexpected TXT')
     require({p.name for p in D.iterdir()}=={'public.csv','lyric-sources.csv','catalog.json','search-index.json','lyrics'},'Unexpected data')
     index=json.loads((D/'search-index.json').read_bytes())
-    require(set(index)==set('schema revision songs files readings terms forms edges supplement'.split()),'Index schema')
+    require(set(index)==set('schema revision songs files readings terms forms edges supplement morph'.split()),'Index schema')
     require(index['revision']==sha(raw) and index['songs']==len(songs) and index['files']==len(files),'Index revision')
     for key,filename in [('readings','readings.json'),('forms','hanzi.json')]:
         require(index[key]==json.loads((L/filename).read_bytes()),filename)

@@ -52,6 +52,7 @@ func stamp(u []uint16) string {
 func revision(data []byte) string { return fmt.Sprintf("%x", sha256.Sum256(data)) }
 
 type lineTokens struct {
+	native    map[int]string
 	boundary  []byte
 	particles []int
 	extra     []word
@@ -90,6 +91,19 @@ func makeIndex(data []byte, songs []song) ([]byte, error) {
 	var known map[string]string
 	if json.Unmarshal(linesData, &seed) != nil || json.Unmarshal(readingsData, &known) != nil {
 		return nil, fmt.Errorf("invalid search dictionary")
+	}
+	d, err := morphology()
+	if err != nil {
+		return nil, err
+	}
+	mx := morphIndex{Fields: map[string][]int{}, ids: map[lexeme]int{}}
+	indexed := map[string]bool{}
+	for _, s := range songs {
+		indexed[s.Title] = true
+		indexed[s.Alias] = true
+		for _, f := range s.Files {
+			indexed[lyricBody(f.Text)] = true
+		}
 	}
 	cache := map[string]lineTokens{}
 	edges := map[string]any{}
@@ -135,6 +149,9 @@ func makeIndex(data []byte, songs []song) ([]byte, error) {
 			for _, w := range row.extra {
 				notes[offset+w.from] = []any{offset + w.to, w.reading}
 			}
+			if indexed[text] {
+				mx.addLine(d, id, line, offset, row)
+			}
 			offset += n + 1
 		}
 		edges[id] = []any{base64.StdEncoding.EncodeToString(b), particles}
@@ -160,7 +177,7 @@ func makeIndex(data []byte, songs []song) ([]byte, error) {
 			}
 		}
 	}
-	return json.Marshal(map[string]any{"schema": 1, "revision": revision(data), "songs": len(songs), "files": count, "edges": edges, "supplement": extra, "readings": known, "forms": hanziData, "terms": dictionary})
+	return json.Marshal(map[string]any{"schema": 1, "morph": mx, "revision": revision(data), "songs": len(songs), "files": count, "edges": edges, "supplement": extra, "readings": known, "forms": hanziData, "terms": dictionary})
 }
 func ensureIndex(root *os.Root, force bool) (int, error) {
 	data, err := root.ReadFile(catalog)

@@ -39,7 +39,31 @@ func katakana(c rune) bool     { return unicode.Is(unicode.Katakana, c) || c == 
 // Use the longest dictionary entry for unseen text. Keep Latin words intact.
 // Positions refer to UTF-16 units, matching browser ranges and the reference data.
 func segment(line string, known map[string]string, l lineTokens) (lineTokens, error) {
+	set := func(i int) { l.boundary[i>>3] |= 1 << (i & 7) }
+	if units, ok := nativeWords(line); ok {
+		u := utf16.Encode([]rune(line))
+		l.native = make(map[int]string)
+		for _, v := range units {
+			set(v.from)
+			set(v.to)
+			surface := string(utf16.Decode(u[v.from:v.to]))
+			if v.to-v.from == 1 && strings.Contains("のにはへをともがでやか", surface) {
+				l.particles = append(l.particles, v.from)
+			}
+			if validReading.MatchString(v.reading) {
+				l.native[v.from] = v.reading
+				if known[surface] == "" && strings.IndexFunc(surface, func(r rune) bool { return r >= 0x3400 && r <= 0x9fff }) >= 0 {
+					l.extra = append(l.extra, v)
+				}
+			}
+		}
+		return l, nil
+	}
 	extra := initReadings()
+	d, err := morphology()
+	if err != nil {
+		return l, err
+	}
 	chars := []rune(line)
 	pos := 0
 	for i := 0; i < len(chars); {
@@ -58,6 +82,11 @@ func segment(line string, known map[string]string, l lineTokens) (lineTokens, er
 		case unicode.Is(unicode.Han, c) || unicode.Is(unicode.Hiragana, c):
 			for k := min(i+10, len(chars)); k > i; k-- {
 				w := string(chars[i:k])
+				if ids := d.Forms[w]; k-i >= 2 && len(ids) > 0 && (d.Entries[ids[0]][4] == "動詞" || d.Entries[ids[0]][4] == "形容詞") {
+					end = k
+					y = d.Entries[ids[0]][3]
+					break
+				}
 				if known[w] != "" {
 					end = k
 					break

@@ -53,6 +53,7 @@ func segment(line string, known map[string]string, l lineTokens) (lineTokens, er
 		return l, fmt.Errorf("Japanese tokenizer unavailable")
 	}
 	defer C.free(unsafe.Pointer(res))
+	l.native = make(map[int]string)
 	var parts [][]any
 	if err := json.Unmarshal([]byte(C.GoString(res)), &parts); err != nil {
 		return l, err
@@ -67,6 +68,9 @@ func segment(line string, known map[string]string, l lineTokens) (lineTokens, er
 			return l, fmt.Errorf("invalid token offsets")
 		}
 		set(start)
+		if validReading.MatchString(y) {
+			l.native[start] = y
+		}
 		set(end)
 		if end == start+1 && strings.Contains("のにはへをともがでやか", surface) {
 			l.particles = append(l.particles, start)

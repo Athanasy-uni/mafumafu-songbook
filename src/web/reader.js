@@ -107,6 +107,7 @@ function localize(){
  for(const option of $('#year').options)option.textContent=option.value?option.value+(lang==='en'?'':'年'):tr('すべての年');
 }
 language.onchange=()=>{
+ const keepPlain=refined&&highlightsDismissed;
  const landed=atMatch(),priorSpot=spot,listY=list.scrollTop,article=$('article'),textY=article.scrollTop,oldOffset=$('#lyrics').offsetTop;
  lang=language.value;
  MAFU.rememberLanguage(lang);
@@ -117,6 +118,7 @@ language.onchange=()=>{
  }
  localize();
  draw(v);
+ if(keepPlain)clearHighlight(false);
  list.scrollTop=listY;if(refined&&priorSpot>=0)selectHit(priorSpot);
  if(landed&&activeMark)positionMatch(activeMark);
  else article.scrollTop=textY>=oldOffset?textY+$('#lyrics').offsetTop-oldOffset:textY;
@@ -229,15 +231,18 @@ function highlight(s,q){
  if(refined&&q&&(!$('#scope').value||$('#scope').value==='release'))return lookup.markRelease(s);
  return markedText(s,refined?[]:matchRanges(s,q))
 }
-function markedText(s,ranges){
+function markedText(s,ranges,sourceStart=0){
  const part=document.createDocumentFragment();let from=0;
  for(const [start,end] of ranges){
-  part.append(s.slice(from,start),el('mark','',s.slice(start,end)));from=end
+  // Keep each stroke tied to the same source position in both panes.
+  const offset=sourceStart+start;
+  const stroke=(offset+(offset>>3))%3;
+  part.append(s.slice(from,start),el('mark','stroke'+stroke,s.slice(start,end)));from=end
  }
  part.append(s.slice(from));return part;
 }
 function tag(x){return !x.files.length?'未収録':x.check?'要確認':missingInfo(x).length?reviewTag:x.files.length>1?'別稿あり':''}
-function draw(version){
+function draw(version,selectFirst=false){
  tagbar();
  const scope=$('#scope').value;
  input.placeholder=roles[scope]?roles[scope]+'者名を入力':scope==='release'?'アルバム・投稿先':scope==='title'?'曲名を入力':scope==='lyrics'?'歌詞を入力':'曲名・歌詞・人名・曲番号';
@@ -259,15 +264,10 @@ function draw(version){
  if(refined&&!scope&&/^\d+$/.test(lookup.singleTerm)){
   const pos=tracks.findIndex(x=>matchesNumber(x,lookup.singleTerm));
   if(pos>0)tracks.unshift(tracks.splice(pos,1)[0]);
-  if(pos>=0&&input===document.activeElement)current=tracks[0].id
  }
- if(!tracks.find(x=>x.id===current)){
-  const firstTitle=refined&&q&&!scope&&lookup.singleTerm&&!/^\d+$/.test(lookup.singleTerm)&&tracks.find(x=>{
-   const r=lookup.results.get(x.id);
-   return r?.byField.get(x.title)?.some(([a,b])=>a===0&&b===x.title.length)
-  });
-  current=firstTitle?firstTitle.id:tracks[0]?.id
- }
+ // A fresh search selects the first row after all filtering and sorting.
+ // Redraws for a language change, deep link or reload keep the requested song.
+ if(selectFirst||!tracks.some(x=>x.id===current))current=tracks[0]?.id;
  const n=tracks.length,has=tracks.filter(x=>x.files.length).length;
  $('#amount').textContent=lang==='ja'?n+' 曲　／　歌詞あり '+has+' 曲':lang==='zh'?n+' 首　／　有歌词 '+has+' 首':n+(n===1?' song':' songs')+' · '+has+' with lyrics';
  const frag=document.createDocumentFragment();
@@ -465,9 +465,13 @@ function show(version){
  else lyrics.append(highlight(bodyOf(text),q));
  appendEdit();
 }
-function step(n){
+function step(n,keyboard=null){
  const x=tracks[tracks.findIndex(t=>t.id===current)+n];if(!x)return;
- if(refined){stepSong(x);return}
+ if(refined){
+  stepSong(x);
+  if(keyboard)showKeyHint(keyboard,n<0?msg('上一首','前の曲','Previous song'):msg('下一首','次の曲','Next song'));
+  return
+ }
  current=x.id;show();list.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'});
 }
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
@@ -485,16 +489,16 @@ input.addEventListener('compositionend',()=>refined?refreshSearch():draw());
 document.querySelectorAll('aside select').forEach(e=>e.onchange=()=>refined?refreshSearch(e.id!=='scope'):draw());
 document.addEventListener('keydown',e=>{
  if(e.isComposing||e.altKey||e.defaultPrevented)return;
+ if(refined&&e.key==='Escape'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey)return exitCurrentAction(e);
  if(refined&&pageShortcut(e))return;
  const modified=e.ctrlKey||e.metaKey;
  const searchKey=modified&&!e.shiftKey&&e.key.toLowerCase()==='k';
  if(document.querySelector('dialog[open]')||e.target.isContentEditable)return;
  if(e.target.matches('input,textarea,select')&&!(searchKey&&e.target===input))return;
- if(e.key==='Escape'&&refined&&!searchGuide.hidden){toggleGuide();guideToggle.focus();return}
  if(modified&&!searchKey)return;
  if(e.key==='/'||searchKey){
   e.preventDefault();
-  const focusSearch=()=>{input.focus();if(searchKey)input.select()};
+  const focusSearch=()=>{input.focus();if(searchKey)input.select();hintSearch(e,searchKey)};
   if(refined)closeMenu();
   if(refined&&narrow.matches&&history.state?.mfPane==='reader'&&document.body.classList.contains('read')){
    window.addEventListener('popstate',focusSearch,{once:true});toList()
@@ -502,17 +506,8 @@ document.addEventListener('keydown',e=>{
   return
  }
  if(refined)readerShortcut(e);
- if(e.key==='Escape'&&$('#hero .post-toggle[aria-expanded=true]')){closeEditions(true);return}
- if(e.key==='Escape'){
-  if(!refined)document.body.classList.remove('read');
-  else if(openPanels.size&&!(narrow.matches&&document.body.classList.contains('read'))){
-   const id=[...openPanels].pop(),fromTags=e.target.closest('#tags');
-   openPanels.delete(id);tagbar();
-   if(fromTags)$('#tags .'+id).focus()
-  }else toList()
- }
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
-  e.preventDefault();step(e.key==='ArrowRight'?1:-1)
+  e.preventDefault();step(e.key==='ArrowRight'?1:-1,e)
  }
 });
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{

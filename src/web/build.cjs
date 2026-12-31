@@ -32,7 +32,7 @@ for(const l of src('labels.js').trim().split('\n')){
 code=code.replace('/* preview functions */',()=>src('preview.js')+'\n'+src('edit.js'))
  .replace('__STYLE__',()=>JSON.stringify([faces,src('style.css'),src('edit.css')].join('\n')))
  .replace('__SWITCH__','""')
- .replace('/* multilingual lookup */',()=>src('search-engine.js').replace('__ENGLISH_FALLBACK__',()=>JSON.stringify(english)))
+ .replace('/* multilingual lookup */',()=>src('search-engine.js').replace('__ENGLISH_FALLBACK__',()=>JSON.stringify(english)).replace('__INFLECTIONS__',()=>src('inflections.json').trim()))
 const final=lines.slice(0,3).join('\n')+'\nconst release={version:'+JSON.stringify(version)+',localZip:"mafumafu-songbook-local-'+platform+'.zip" ,topics:[],archive:false};\n'+code+'\n});\n'
 new Function(final);new Function(src('common.js'))
 fs.writeFileSync(out+'/songbook.js',final)
